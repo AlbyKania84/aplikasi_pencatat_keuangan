@@ -1,0 +1,445 @@
+import 'dart:io';
+
+import 'package:excel/excel.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../data/database.dart';
+
+final Border _garis = Border(
+  borderStyle: BorderStyle.Thin,
+  borderColorHex: ExcelColor.fromHexString('#BDBDBD'),
+);
+
+CellStyle _gaya({
+  bool tebal = false,
+  int? ukuran,
+  String? teks,
+  String? latar,
+  HorizontalAlign rata = HorizontalAlign.Left,
+  NumFormat? format,
+  bool bungkus = false,
+  bool garis = true,
+}) {
+  return CellStyle(
+    bold: tebal,
+    fontSize: ukuran,
+    fontColorHex: ExcelColor.fromHexString(teks ?? '#000000'),
+    backgroundColorHex:
+        latar == null ? ExcelColor.none : ExcelColor.fromHexString(latar),
+    horizontalAlign: rata,
+    verticalAlign: VerticalAlign.Center,
+    textWrapping: bungkus ? TextWrapping.WrapText : null,
+    numberFormat: format ?? NumFormat.standard_0,
+    leftBorder: garis ? _garis : null,
+    rightBorder: garis ? _garis : null,
+    topBorder: garis ? _garis : null,
+    bottomBorder: garis ? _garis : null,
+  );
+}
+
+void _isi(Sheet sheet, int kolom, int baris, CellValue? nilai, CellStyle gaya) {
+  final sel = sheet.cell(
+    CellIndex.indexByColumnRow(columnIndex: kolom, rowIndex: baris),
+  );
+  if (nilai != null) sel.value = nilai;
+  sel.cellStyle = gaya;
+}
+
+/// Pilihan isi laporan Excel
+enum IsiExport {
+  rincianSaja, // daftar transaksi saja
+  denganRangkuman, // + rangkuman pembelian per barang
+  perKategoriSaja, // hanya rincian per kategori (per bulan)
+  semua, // transaksi + rangkuman barang + rincian per kategori
+}
+
+/// Menggabungkan kolom A sampai [kolomAkhir] (bawaan F = 5) pada satu baris,
+/// lalu memberi gaya.
+void _gabung(Sheet sheet, int baris, String teks, CellStyle gaya,
+    {int kolomAkhir = 5}) {
+  sheet.merge(
+    CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: baris),
+    CellIndex.indexByColumnRow(columnIndex: kolomAkhir, rowIndex: baris),
+    customValue: TextCellValue(teks),
+  );
+  sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: baris))
+      .cellStyle = gaya;
+}
+
+/// Data sementara untuk rangkuman per barang
+class _RekapBarang {
+  _RekapBarang(this.nama, this.satuan);
+  final String nama;
+  final String satuan;
+  int kali = 0; // berapa kali dibeli
+  int jumlah = 0; // total jumlah barang
+  int biaya = 0; // total biaya
+}
+
+/// Membuat file .xlsx dan mengembalikan lokasinya.
+/// Mengembalikan null kalau tidak ada transaksi pada filter yang dipilih.
+///
+/// [dompetId] null = semua dompet. [dari] / [sampai] null = tanpa batas.
+Future<String?> buatFileExcel({
+  required List<DompetItem> daftarDompet,
+  required List<BarisTransaksi> semua,
+  int? dompetId,
+  DateTime? dari,
+  DateTime? sampai,
+  IsiExport isi = IsiExport.denganRangkuman,
+}) async {
+  DateTime hari(DateTime t) => DateTime(t.year, t.month, t.day);
+  final tglDari = dari == null ? null : hari(dari);
+  final tglSampai = sampai == null ? null : hari(sampai);
+
+  // Dompet yang termasuk dalam laporan
+  final dompetLaporan = dompetId == null
+      ? daftarDompet
+      : daftarDompet.where((d) => d.id == dompetId).toList();
+
+  // Urutkan dari yang paling lama ke terbaru (daftar asli terbaru dulu)
+  final urut = semua.reversed
+      .where((b) => dompetId == null || b.transaksi.dompetId == dompetId)
+      .toList();
+
+  // Saldo awal = saldo awal dompet + transaksi sebelum tanggal "dari"
+  var saldoAwal = dompetLaporan.fold<int>(0, (a, d) => a + d.saldoAwal);
+  final dipakai = <BarisTransaksi>[];
+  for (final b in urut) {
+    final tgl = hari(b.transaksi.tanggal);
+    if (tglDari != null && tgl.isBefore(tglDari)) {
+      saldoAwal += b.transaksi.tipe == 'masuk'
+          ? b.transaksi.jumlah
+          : -b.transaksi.jumlah;
+      continue;
+    }
+    if (tglSampai != null && tgl.isAfter(tglSampai)) continue;
+    dipakai.add(b);
+  }
+
+  if (dipakai.isEmpty) return null;
+
+  // ---------------- Siapkan workbook ----------------
+  final excel = Excel.createExcel();
+  final bawaan = excel.getDefaultSheet()!;
+  excel.rename(bawaan, 'Transaksi');
+  final sheet = excel['Transaksi'];
+
+  final fTanggal = DateFormat('d MMM y', 'id_ID');
+  final namaDompet =
+      dompetId == null ? 'Semua dompet' : dompetLaporan.first.nama;
+  final periode = (tglDari == null && tglSampai == null)
+      ? 'Semua tanggal'
+      : '${tglDari == null ? 'Awal' : fTanggal.format(tglDari)} s/d '
+          '${tglSampai == null ? 'Sekarang' : fTanggal.format(tglSampai)}';
+
+  final tampilTransaksi = isi != IsiExport.perKategoriSaja;
+  final tampilRangkuman =
+      isi == IsiExport.denganRangkuman || isi == IsiExport.semua;
+  final tampilKategori =
+      isi == IsiExport.perKategoriSaja || isi == IsiExport.semua;
+
+  // Judul (3 baris)
+  _gabung(sheet, 0, 'CATATAN KEUANGAN',
+      _gaya(tebal: true, ukuran: 16, garis: false));
+  _gabung(sheet, 1, 'Dompet: $namaDompet', _gaya(garis: false));
+  _gabung(sheet, 2, 'Periode: $periode', _gaya(garis: false));
+
+  // ---------------- Gaya yang dipakai bersama ----------------
+  final gayaHeader = _gaya(
+    tebal: true,
+    teks: '#FFFFFF',
+    latar: '#00897B',
+    rata: HorizontalAlign.Center,
+    bungkus: true,
+  );
+  final rp = NumFormat.custom(formatCode: '#,##0');
+  final gTanggal = _gaya(
+    rata: HorizontalAlign.Center,
+    format: NumFormat.custom(formatCode: 'dd/mm/yyyy'),
+  );
+  final gTeks = _gaya(bungkus: true);
+  final gJumlah = _gaya(rata: HorizontalAlign.Center);
+  final gRp = _gaya(rata: HorizontalAlign.Right, format: rp);
+  final gTotalTeks = _gaya(tebal: true, latar: '#E0F2F1');
+  final gTotalRp = _gaya(
+    tebal: true,
+    latar: '#E0F2F1',
+    rata: HorizontalAlign.Right,
+    format: rp,
+  );
+
+  // Penunjuk baris berikutnya yang masih kosong (mulai dari 0)
+  var baris = 3;
+
+  // ================= 1. DAFTAR TRANSAKSI =================
+  if (tampilTransaksi) {
+    const judulKolom = [
+      'Tanggal',
+      'Uraian / Nama Barang',
+      'Jumlah Barang',
+      'Debit (Uang Masuk)',
+      'Kredit (Uang Keluar)',
+      'Sisa Saldo',
+    ];
+    for (var i = 0; i < judulKolom.length; i++) {
+      _isi(sheet, i, baris, TextCellValue(judulKolom[i]), gayaHeader);
+    }
+    sheet.setRowHeight(baris, 32);
+    baris++;
+
+    // Baris saldo awal
+    _isi(sheet, 0, baris, null, gTanggal);
+    _isi(sheet, 1, baris, TextCellValue('Saldo awal'), _gaya(tebal: true));
+    _isi(sheet, 2, baris, null, gJumlah);
+    _isi(sheet, 3, baris, null, gRp);
+    _isi(sheet, 4, baris, null, gRp);
+    _isi(sheet, 5, baris, IntCellValue(saldoAwal), gRp);
+    baris++;
+
+    // Baris transaksi
+    final awalExcel = baris + 1; // nomor baris Excel data pertama
+    final tampilkanDompet = dompetId == null && daftarDompet.length > 1;
+    var saldo = saldoAwal;
+    for (final b in dipakai) {
+      final t = b.transaksi;
+      final masuk = t.tipe == 'masuk';
+      saldo += masuk ? t.jumlah : -t.jumlah;
+
+      final uraian =
+          tampilkanDompet ? '${t.namaBarang} (${b.dompet.nama})' : t.namaBarang;
+
+      _isi(sheet, 0, baris, DateCellValue.fromDateTime(t.tanggal), gTanggal);
+      _isi(sheet, 1, baris, TextCellValue(uraian), gTeks);
+      _isi(
+        sheet,
+        2,
+        baris,
+        masuk ? null : TextCellValue('${t.qty} ${t.satuan}'),
+        gJumlah,
+      );
+      _isi(sheet, 3, baris, masuk ? IntCellValue(t.jumlah) : null, gRp);
+      _isi(sheet, 4, baris, masuk ? null : IntCellValue(t.jumlah), gRp);
+      _isi(sheet, 5, baris, IntCellValue(saldo), gRp);
+      baris++;
+    }
+
+    // Baris total (nomor baris Excel data terakhir = indeks baris ini)
+    final akhirExcel = baris;
+    _isi(sheet, 0, baris, null, gTotalTeks);
+    _isi(sheet, 1, baris, TextCellValue('TOTAL'), gTotalTeks);
+    _isi(sheet, 2, baris, null, gTotalTeks);
+    _isi(sheet, 3, baris, FormulaCellValue('SUM(D$awalExcel:D$akhirExcel)'),
+        gTotalRp);
+    _isi(sheet, 4, baris, FormulaCellValue('SUM(E$awalExcel:E$akhirExcel)'),
+        gTotalRp);
+    _isi(sheet, 5, baris, IntCellValue(saldo), gTotalRp);
+    baris++;
+  }
+
+  // ================= 2. RANGKUMAN PEMBELIAN PER BARANG =================
+  // Hanya pengeluaran. Barang dianggap sama kalau nama dan satuannya sama
+  // (huruf besar/kecil diabaikan), supaya "Beras kg" dan "Beras karung"
+  // tidak dijumlahkan jadi satu.
+  if (tampilRangkuman) {
+    final rekap = <String, _RekapBarang>{};
+    for (final b in dipakai) {
+      final t = b.transaksi;
+      if (t.tipe != 'keluar') continue;
+      final nama = t.namaBarang.trim();
+      final satuan = t.satuan.trim().isEmpty ? 'pcs' : t.satuan.trim();
+      final kunci = '${nama.toLowerCase()}|${satuan.toLowerCase()}';
+      final r = rekap.putIfAbsent(kunci, () => _RekapBarang(nama, satuan));
+      r.kali += 1;
+      r.jumlah += t.qty;
+      r.biaya += t.jumlah;
+    }
+
+    if (rekap.isNotEmpty) {
+      final daftar = rekap.values.toList()
+        ..sort((a, b) {
+          final cmp = b.kali.compareTo(a.kali); // paling sering dibeli dulu
+          return cmp != 0
+              ? cmp
+              : a.nama.toLowerCase().compareTo(b.nama.toLowerCase());
+        });
+
+      baris++; // satu baris kosong
+      _gabung(sheet, baris, 'RANGKUMAN PEMBELIAN PER BARANG',
+          _gaya(tebal: true, ukuran: 13, garis: false));
+      baris++;
+
+      const kolomRangkuman = [
+        'No',
+        'Nama Barang',
+        'Berapa Kali Dibeli',
+        'Total Jumlah Barang',
+        'Keterangan Jumlah',
+        'Total Biaya',
+      ];
+      for (var i = 0; i < kolomRangkuman.length; i++) {
+        _isi(sheet, i, baris, TextCellValue(kolomRangkuman[i]), gayaHeader);
+      }
+      sheet.setRowHeight(baris, 32);
+      baris++;
+
+      final gKali = _gaya(rata: HorizontalAlign.Center, tebal: true);
+      var no = 1;
+      for (final item in daftar) {
+        _isi(sheet, 0, baris, IntCellValue(no), gJumlah);
+        _isi(sheet, 1, baris, TextCellValue(item.nama), gTeks);
+        _isi(sheet, 2, baris, TextCellValue('${item.kali}x'), gKali);
+        _isi(sheet, 3, baris, IntCellValue(item.jumlah), gJumlah);
+        _isi(sheet, 4, baris,
+            TextCellValue('${item.jumlah} ${item.satuan}'), gJumlah);
+        _isi(sheet, 5, baris, IntCellValue(item.biaya), gRp);
+        no++;
+        baris++;
+      }
+    }
+  }
+
+  // ================= 3. RINCIAN PER KATEGORI (PER BULAN) =================
+  // Hanya pengeluaran. Kolom: No, Uraian, Jumlah Barang, Kredit, Dompet.
+  if (tampilKategori) {
+    if (baris > 3) baris++; // satu baris kosong dari blok di atasnya
+    _gabung(sheet, baris, 'RINCIAN PER KATEGORI',
+        _gaya(tebal: true, ukuran: 13, garis: false));
+    baris++;
+
+    // Kelompokkan pengeluaran per kategori ("dipakai" sudah urut lama ke baru)
+    final perKategori = <int, List<BarisTransaksi>>{};
+    for (final b in dipakai) {
+      if (b.transaksi.tipe != 'keluar') continue;
+      perKategori.putIfAbsent(b.kategori.id, () => []).add(b);
+    }
+    int totalKeluar(List<BarisTransaksi> l) =>
+        l.fold<int>(0, (a, b) => a + b.transaksi.jumlah);
+
+    // Kategori dengan pengeluaran terbesar tampil paling atas
+    final urutKategori = perKategori.values.toList()
+      ..sort((a, b) {
+        final cmp = totalKeluar(b).compareTo(totalKeluar(a));
+        return cmp != 0
+            ? cmp
+            : a.first.kategori.nama
+                .toLowerCase()
+                .compareTo(b.first.kategori.nama.toLowerCase());
+      });
+
+    if (urutKategori.isEmpty) {
+      _gabung(sheet, baris, 'Tidak ada pengeluaran pada periode ini.',
+          _gaya(garis: false),
+          kolomAkhir: 4);
+      baris++;
+    }
+
+    const kolomKategori = [
+      'No',
+      'Uraian / Nama Barang',
+      'Jumlah Barang',
+      'Kredit (Uang Keluar)',
+      'Dompet',
+    ];
+    const kolomAkhir = 4; // A sampai E
+    final gKategori = _gaya(
+      tebal: true,
+      ukuran: 12,
+      teks: '#FFFFFF',
+      latar: '#00695C',
+      garis: false,
+    );
+    final gBulan = _gaya(tebal: true, latar: '#B2DFDB', garis: false);
+    final gTotalKat = _gaya(tebal: true, latar: '#80CBC4');
+    final gTotalKatRp = _gaya(
+      tebal: true,
+      latar: '#80CBC4',
+      rata: HorizontalAlign.Right,
+      format: rp,
+    );
+    final fBulan = DateFormat('MMMM y', 'id_ID');
+
+    for (final daftarKat in urutKategori) {
+      final kat = daftarKat.first.kategori;
+
+      // Judul kategori + header kolom
+      _gabung(sheet, baris, 'KATEGORI: ${kat.nama}', gKategori,
+          kolomAkhir: kolomAkhir);
+      sheet.setRowHeight(baris, 24);
+      baris++;
+      for (var i = 0; i < kolomKategori.length; i++) {
+        _isi(sheet, i, baris, TextCellValue(kolomKategori[i]), gayaHeader);
+      }
+      sheet.setRowHeight(baris, 32);
+      baris++;
+
+      // Kelompokkan per bulan (urutan sudah dari bulan paling awal)
+      final perBulan = <int, List<BarisTransaksi>>{};
+      for (final b in daftarKat) {
+        final tgl = b.transaksi.tanggal;
+        perBulan.putIfAbsent(tgl.year * 100 + tgl.month, () => []).add(b);
+      }
+
+      final barisSubtotal = <int>[]; // nomor baris Excel tiap subtotal
+      for (final bulan in perBulan.values) {
+        final namaBulan = fBulan.format(bulan.first.transaksi.tanggal);
+        _gabung(sheet, baris, namaBulan, gBulan, kolomAkhir: kolomAkhir);
+        baris++;
+
+        final awalExcel = baris + 1;
+        var no = 1; // nomor urut dimulai lagi dari 1 tiap bulan
+        for (final b in bulan) {
+          final t = b.transaksi;
+          _isi(sheet, 0, baris, IntCellValue(no), gJumlah);
+          _isi(sheet, 1, baris, TextCellValue(t.namaBarang), gTeks);
+          _isi(sheet, 2, baris, TextCellValue('${t.qty} ${t.satuan}'),
+              gJumlah);
+          _isi(sheet, 3, baris, IntCellValue(t.jumlah), gRp);
+          _isi(sheet, 4, baris, TextCellValue(b.dompet.nama), gTeks);
+          no++;
+          baris++;
+        }
+        final akhirExcel = baris;
+
+        // Subtotal bulan
+        _isi(sheet, 0, baris, null, gTotalTeks);
+        _isi(sheet, 1, baris, TextCellValue('Subtotal $namaBulan'),
+            gTotalTeks);
+        _isi(sheet, 2, baris, null, gTotalTeks);
+        _isi(sheet, 3, baris,
+            FormulaCellValue('SUM(D$awalExcel:D$akhirExcel)'), gTotalRp);
+        _isi(sheet, 4, baris, null, gTotalTeks);
+        barisSubtotal.add(baris + 1);
+        baris++;
+      }
+
+      // Total kategori = jumlah semua subtotal bulannya
+      final refD = barisSubtotal.map((r) => 'D$r').join(',');
+      _isi(sheet, 0, baris, null, gTotalKat);
+      _isi(sheet, 1, baris, TextCellValue('TOTAL ${kat.nama}'), gTotalKat);
+      _isi(sheet, 2, baris, null, gTotalKat);
+      _isi(sheet, 3, baris, FormulaCellValue('SUM($refD)'), gTotalKatRp);
+      _isi(sheet, 4, baris, null, gTotalKat);
+      baris += 2; // satu baris kosong sebelum kategori berikutnya
+    }
+  }
+
+  // ---------------- Lebar kolom ----------------
+  sheet.setColumnWidth(0, 14);
+  sheet.setColumnWidth(1, 40);
+  sheet.setColumnWidth(2, 16);
+  sheet.setColumnWidth(3, 20);
+  sheet.setColumnWidth(4, 20);
+  sheet.setColumnWidth(5, 20);
+
+  // ---------------- Simpan ke file sementara ----------------
+  final bytes = excel.save();
+  if (bytes == null) return null;
+
+  final folder = await getTemporaryDirectory();
+  final stempel = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
+  final path = '${folder.path}/catatan_keuangan_$stempel.xlsx';
+  await File(path).writeAsBytes(bytes);
+  return path;
+}

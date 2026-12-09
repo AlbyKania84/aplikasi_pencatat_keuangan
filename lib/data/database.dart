@@ -1,0 +1,385 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+part 'database.g.dart';
+
+// ---------------------------------------------------------------
+// TABEL
+// ---------------------------------------------------------------
+
+@DataClassName('KategoriItem')
+class Kategori extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nama => text()();
+  // nomor urut ikon, lihat daftar di lib/data/ikon_data.dart
+  IntColumn get ikon => integer().withDefault(const Constant(5))();
+}
+
+// "Dompet" = kartu e-wallet / rekening / kas tunai
+@DataClassName('DompetItem')
+class Dompet extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nama => text()();
+  // 'tunai', 'bank', atau 'ewallet'
+  TextColumn get jenis => text().withDefault(const Constant('tunai'))();
+  TextColumn get keterangan => text().withDefault(const Constant(''))();
+  // warna disimpan sebagai angka ARGB, contoh 0xFF00897B
+  IntColumn get warna => integer()();
+  IntColumn get ikon => integer().withDefault(const Constant(0))();
+  IntColumn get saldoAwal => integer().withDefault(const Constant(0))();
+}
+
+// Foto kustom untuk kartu dompet (hasil potongan, format PNG).
+// Sengaja dipisah dari tabel Dompet supaya gambar yang besar tidak ikut
+// terbawa setiap kali daftar transaksi dimuat.
+@DataClassName('FotoDompetItem')
+class FotoDompet extends Table {
+  IntColumn get dompetId => integer()();
+  BlobColumn get gambar => blob()();
+
+  @override
+  Set<Column> get primaryKey => {dompetId};
+}
+
+@DataClassName('TransaksiItem')
+class Transaksi extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get tanggal => dateTime()();
+  // BARU: nama barang / keperluan, ini yang tampil paling depan
+  TextColumn get namaBarang => text()();
+  // BARU: rincian jumlah dan harga satuan
+  IntColumn get qty => integer().withDefault(const Constant(1))();
+  IntColumn get hargaSatuan => integer().withDefault(const Constant(0))();
+  // BARU (v2): satuan barang, contoh 'pcs', 'kg', 'liter', 'dus'
+  TextColumn get satuan => text().withDefault(const Constant('pcs'))();
+  // total = qty x hargaSatuan (dihitung otomatis saat disimpan)
+  IntColumn get jumlah => integer()();
+  // 'keluar' atau 'masuk'
+  TextColumn get tipe => text()();
+  IntColumn get kategoriId => integer().references(Kategori, #id)();
+  // BARU: transaksi ini memakai dompet yang mana
+  IntColumn get dompetId => integer().references(Dompet, #id)();
+  TextColumn get keterangan => text().withDefault(const Constant(''))();
+  TextColumn get penerima => text().withDefault(const Constant(''))();
+  TextColumn get noBukti => text().withDefault(const Constant(''))();
+}
+
+// Kategori bawaan: (nama, nomor ikon di ikon_data.dart)
+const List<(String, int)> _kategoriBawaan = [
+  ('ATK', 0),
+  ('Konsumsi', 1),
+  ('Transport', 2),
+  ('Listrik & Air', 3),
+  ('Perawatan', 4),
+  ('Lain-lain', 5),
+  ('Jasa', 12),
+  ('Gaji & Upah', 13),
+  ('Sewa', 14),
+  ('Peralatan', 16),
+  ('Bahan & Material', 19),
+  ('Bahan Bakar', 7),
+  ('Internet & Pulsa', 8),
+  ('Cetak & Fotokopi', 9),
+  ('Kebersihan', 10),
+  ('Kesehatan', 11),
+  ('Pengiriman', 18),
+  ('Promosi', 17),
+  ('Pajak & Administrasi', 15),
+  ('Penjualan', 6),
+];
+
+// ---------------------------------------------------------------
+// DATA GABUNGAN (transaksi + kategori + dompet) UNTUK DAFTAR
+// ---------------------------------------------------------------
+
+class BarisTransaksi {
+  final TransaksiItem transaksi;
+  final KategoriItem kategori;
+  final DompetItem dompet;
+  BarisTransaksi(this.transaksi, this.kategori, this.dompet);
+}
+
+/// Saldo sebuah dompet = saldo awal + pemasukan - pengeluaran
+int hitungSaldo(DompetItem d, List<BarisTransaksi> semua) {
+  var saldo = d.saldoAwal;
+  for (final b in semua) {
+    if (b.transaksi.dompetId != d.id) continue;
+    if (b.transaksi.tipe == 'masuk') {
+      saldo += b.transaksi.jumlah;
+    } else {
+      saldo -= b.transaksi.jumlah;
+    }
+  }
+  return saldo;
+}
+
+// ---------------------------------------------------------------
+// DATABASE
+// ---------------------------------------------------------------
+
+@DriftDatabase(tables: [Kategori, Dompet, Transaksi, FotoDompet])
+class AppDatabase extends _$AppDatabase {
+  // Nama file database diganti agar mulai dari database baru yang bersih
+  // (data uji coba lama tidak terbawa, itu disengaja).
+  AppDatabase() : super(driftDatabase(name: 'catatan_keuangan'));
+
+  @override
+  int get schemaVersion => 4;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, dari, ke) async {
+          if (dari < 2) {
+            // v2: tambah kolom satuan. Data lama otomatis berisi 'pcs'.
+            await m.addColumn(transaksi, transaksi.satuan);
+          }
+          if (dari < 3) {
+            // v3: lengkapi kategori (Jasa, Gaji & Upah, Sewa, dst.)
+            await _lengkapiKategori();
+          }
+          if (dari < 4) {
+            // v4: tabel foto kartu dompet (tabel baru, data lama aman)
+            await m.createTable(fotoDompet);
+          }
+        },
+        onCreate: (m) async {
+          await m.createAll();
+
+          await _lengkapiKategori();
+
+          // Dompet awal: satu kas tunai
+          await into(dompet).insert(
+            DompetCompanion.insert(
+              nama: 'Kas Tunai',
+              warna: 0xFF00897B,
+              jenis: const Value('tunai'),
+              ikon: const Value(0),
+            ),
+          );
+        },
+      );
+
+  // ----------------------- DOMPET -----------------------
+
+  Stream<List<DompetItem>> pantauDompet() {
+    return (select(dompet)..orderBy([(d) => OrderingTerm.asc(d.id)])).watch();
+  }
+
+  Future<List<DompetItem>> ambilDompet() {
+    return (select(dompet)..orderBy([(d) => OrderingTerm.asc(d.id)])).get();
+  }
+
+  Future<DompetItem> ambilSatuDompet(int id) {
+    return (select(dompet)..where((d) => d.id.equals(id))).getSingle();
+  }
+
+  /// Mengembalikan id dompet yang disimpan (id baru kalau menambah).
+  Future<int> simpanDompet(DompetCompanion data, {int? id}) async {
+    if (id == null) {
+      return into(dompet).insert(data);
+    }
+    await (update(dompet)..where((d) => d.id.equals(id))).write(data);
+    return id;
+  }
+
+  /// Mengembalikan pesan error kalau tidak boleh dihapus, atau null kalau berhasil.
+  Future<String?> hapusDompet(int id) async {
+    final hitung = transaksi.id.count();
+    final q = selectOnly(transaksi)
+      ..addColumns([hitung])
+      ..where(transaksi.dompetId.equals(id));
+    final jumlahTransaksi = (await q.map((r) => r.read(hitung)).getSingle()) ?? 0;
+    if (jumlahTransaksi > 0) {
+      return 'Dompet ini masih dipakai $jumlahTransaksi transaksi. '
+          'Hapus transaksinya dulu, atau tahan lama kartunya di layar utama '
+          'untuk menghapus kartu beserta semua datanya sekaligus.';
+    }
+    final semua = await select(dompet).get();
+    if (semua.length <= 1) {
+      return 'Minimal harus ada satu dompet.';
+    }
+    await (delete(fotoDompet)..where((f) => f.dompetId.equals(id))).go();
+    await (delete(dompet)..where((d) => d.id.equals(id))).go();
+    return null;
+  }
+
+  /// Menghapus dompet BESERTA semua transaksinya sekaligus (permanen).
+  /// Mengembalikan pesan error, atau null kalau berhasil.
+  Future<String?> hapusDompetBesertaData(int id) async {
+    final semua = await select(dompet).get();
+    if (semua.length <= 1) {
+      return 'Minimal harus ada satu dompet.';
+    }
+    await transaction(() async {
+      await (delete(transaksi)..where((t) => t.dompetId.equals(id))).go();
+      await (delete(fotoDompet)..where((f) => f.dompetId.equals(id))).go();
+      await (delete(dompet)..where((d) => d.id.equals(id))).go();
+    });
+    return null;
+  }
+
+  // ----------------------- FOTO KARTU -----------------------
+
+  /// Semua foto kartu: {idDompet: bytes PNG}. Hanya berubah kalau foto berubah.
+  Stream<Map<int, Uint8List>> pantauFotoDompet() {
+    return select(fotoDompet).watch().map(
+          (rows) => {for (final r in rows) r.dompetId: r.gambar},
+        );
+  }
+
+  Future<Uint8List?> ambilFotoDompet(int dompetId) async {
+    final r = await (select(fotoDompet)
+          ..where((f) => f.dompetId.equals(dompetId)))
+        .getSingleOrNull();
+    return r?.gambar;
+  }
+
+  Future<void> simpanFotoDompet(int dompetId, Uint8List gambar) {
+    return into(fotoDompet).insertOnConflictUpdate(
+      FotoDompetCompanion(
+        dompetId: Value(dompetId),
+        gambar: Value(gambar),
+      ),
+    );
+  }
+
+  Future<void> hapusFotoDompet(int dompetId) async {
+    await (delete(fotoDompet)..where((f) => f.dompetId.equals(dompetId))).go();
+  }
+
+  // ----------------------- KATEGORI -----------------------
+
+  /// Menambahkan kategori bawaan yang belum ada (tidak membuat duplikat)
+  Future<void> _lengkapiKategori() async {
+    final ada = (await select(kategori).get())
+        .map((k) => k.nama.toLowerCase())
+        .toSet();
+    for (final k in _kategoriBawaan) {
+      if (!ada.contains(k.$1.toLowerCase())) {
+        await into(kategori).insert(
+          KategoriCompanion.insert(nama: k.$1, ikon: Value(k.$2)),
+        );
+      }
+    }
+  }
+
+  /// Menambah kategori buatan sendiri. Kalau namanya sudah ada, id yang lama dipakai.
+  Future<int> tambahKategori(String nama, int ikon) async {
+    final semua = await select(kategori).get();
+    for (final k in semua) {
+      if (k.nama.toLowerCase() == nama.toLowerCase()) return k.id;
+    }
+    return into(kategori).insert(
+      KategoriCompanion.insert(nama: nama, ikon: Value(ikon)),
+    );
+  }
+
+  Future<List<KategoriItem>> ambilKategori() {
+    return (select(kategori)..orderBy([(k) => OrderingTerm.asc(k.id)])).get();
+  }
+
+  /// Jumlah transaksi per kategori: {idKategori: jumlah}
+  Future<Map<int, int>> hitungPerKategori() async {
+    final hitung = transaksi.id.count();
+    final q = selectOnly(transaksi)
+      ..addColumns([transaksi.kategoriId, hitung])
+      ..groupBy([transaksi.kategoriId]);
+    final hasil = await q.get();
+    return {
+      for (final r in hasil) r.read(transaksi.kategoriId)!: r.read(hitung) ?? 0,
+    };
+  }
+
+  /// Mengubah nama dan ikon kategori.
+  /// Mengembalikan pesan error, atau null kalau berhasil.
+  Future<String?> ubahKategori(int id, String nama, int ikon) async {
+    final bersih = nama.trim();
+    if (bersih.isEmpty) return 'Nama kategori tidak boleh kosong.';
+    final semua = await select(kategori).get();
+    for (final k in semua) {
+      if (k.id != id && k.nama.toLowerCase() == bersih.toLowerCase()) {
+        return 'Sudah ada kategori bernama "${k.nama}".';
+      }
+    }
+    await (update(kategori)..where((k) => k.id.equals(id))).write(
+      KategoriCompanion(nama: Value(bersih), ikon: Value(ikon)),
+    );
+    return null;
+  }
+
+  /// Menghapus kategori. Kalau masih dipakai transaksi, [pindahKe] wajib diisi:
+  /// semua transaksinya dipindahkan dulu ke kategori tujuan.
+  /// Mengembalikan pesan error, atau null kalau berhasil.
+  Future<String?> hapusKategori(int id, {int? pindahKe}) async {
+    final semua = await select(kategori).get();
+    if (semua.length <= 1) return 'Minimal harus ada satu kategori.';
+
+    final hitung = transaksi.id.count();
+    final q = selectOnly(transaksi)
+      ..addColumns([hitung])
+      ..where(transaksi.kategoriId.equals(id));
+    final jumlahTransaksi =
+        (await q.map((r) => r.read(hitung)).getSingle()) ?? 0;
+
+    if (jumlahTransaksi > 0) {
+      final tujuanAda = pindahKe != null &&
+          pindahKe != id &&
+          semua.any((k) => k.id == pindahKe);
+      if (!tujuanAda) {
+        return 'Pilih kategori tujuan untuk memindahkan '
+            '$jumlahTransaksi transaksi.';
+      }
+    }
+
+    await transaction(() async {
+      if (jumlahTransaksi > 0) {
+        await (update(transaksi)..where((t) => t.kategoriId.equals(id))).write(
+          TransaksiCompanion(kategoriId: Value(pindahKe!)),
+        );
+      }
+      await (delete(kategori)..where((k) => k.id.equals(id))).go();
+    });
+    return null;
+  }
+
+  // ----------------------- TRANSAKSI -----------------------
+
+  Stream<List<BarisTransaksi>> pantauTransaksi() {
+    final query = select(transaksi).join([
+      innerJoin(kategori, kategori.id.equalsExp(transaksi.kategoriId)),
+      innerJoin(dompet, dompet.id.equalsExp(transaksi.dompetId)),
+    ])
+      ..orderBy([
+        OrderingTerm.desc(transaksi.tanggal),
+        OrderingTerm.desc(transaksi.id),
+      ]);
+
+    return query.watch().map((rows) {
+      return rows
+          .map((r) => BarisTransaksi(
+                r.readTable(transaksi),
+                r.readTable(kategori),
+                r.readTable(dompet),
+              ))
+          .toList();
+    });
+  }
+
+  Future<TransaksiItem> ambilTransaksi(int id) {
+    return (select(transaksi)..where((t) => t.id.equals(id))).getSingle();
+  }
+
+  Future<void> simpanTransaksi(TransaksiCompanion data, {int? id}) async {
+    if (id == null) {
+      await into(transaksi).insert(data);
+    } else {
+      await (update(transaksi)..where((t) => t.id.equals(id))).write(data);
+    }
+  }
+
+  Future<void> hapusTransaksi(int id) async {
+    await (delete(transaksi)..where((t) => t.id.equals(id))).go();
+  }
+}
+
+final database = AppDatabase();
