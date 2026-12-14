@@ -7,6 +7,7 @@ import 'form_transaksi.dart';
 import 'grafik_bulanan.dart';
 import 'kelola_kategori.dart';
 import 'pengaturan_tema.dart';
+import 'selamat_datang.dart';
 import 'tentang_aplikasi.dart';
 import '../utils/ikon.dart';
 
@@ -68,6 +69,14 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
                 leading: const Icon(Icons.backup_rounded),
                 title: const Text('Cadangkan & pulihkan'),
                 onTap: () => buka(const BackupRestore()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.menu_book_rounded),
+                title: const Text('Petunjuk penggunaan'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  tampilkanPetunjuk(context);
+                },
               ),
               const Divider(height: 8),
               ListTile(

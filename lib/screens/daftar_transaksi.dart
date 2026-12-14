@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart' hide Icon;
 import '../data/database.dart';
 import '../data/ikon_data.dart';
 import '../utils/format.dart';
+import '../utils/profil.dart';
 import '../widgets/kartu_dompet.dart';
 import 'export_excel_sheet.dart';
 import 'form_dompet.dart';
@@ -245,11 +246,35 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: Text(
-              'Catatan Keuangan',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Sapaan muncul kalau nama panggilan sudah diisi
+                ValueListenableBuilder<String>(
+                  valueListenable: namaPengguna,
+                  builder: (context, nama, _) {
+                    if (nama.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Text(
+                        'Halo, $nama',
+                        style:
+                            Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                      ),
+                    );
+                  },
+                ),
+                Text(
+                  'Catatan Keuangan',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ],
             ),
           ),
         ),

@@ -2,18 +2,23 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/kerangka_utama.dart';
+import 'screens/selamat_datang.dart';
 import 'utils/pengaturan.dart';
+import 'utils/profil.dart';
 import 'utils/tema.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
   await pengaturan.muat(); // baca tema yang tersimpan sebelum aplikasi tampil
-  runApp(const AplikasiKas());
+  final sudahLihat = await muatProfil(); // sudah pernah lihat sambutan?
+  runApp(AplikasiKas(sudahLihatSambutan: sudahLihat));
 }
 
 class AplikasiKas extends StatelessWidget {
-  const AplikasiKas({super.key});
+  const AplikasiKas({super.key, required this.sudahLihatSambutan});
+
+  final bool sudahLihatSambutan;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +50,10 @@ class AplikasiKas extends StatelessWidget {
             amoled: amoled,
           ),
           themeMode: modeTema,
-          home: const KerangkaUtama(),
+          home: GerbangSambutan(
+            sudahLihat: sudahLihatSambutan,
+            utama: const KerangkaUtama(),
+          ),
         );
       },
     );
