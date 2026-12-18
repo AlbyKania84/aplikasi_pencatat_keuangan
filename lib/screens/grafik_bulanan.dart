@@ -181,7 +181,13 @@ class _GrafikBulananState extends State<GrafikBulanan> {
     final kunciRincian = '$kunciGrafik-${pilih.awal.millisecondsSinceEpoch}';
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      // bawah: ruang untuk menu bawah yang mengambang
+      padding: EdgeInsets.fromLTRB(
+        20,
+        8,
+        20,
+        32 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         // ---------- PILIH DOMPET ----------
         SingleChildScrollView(

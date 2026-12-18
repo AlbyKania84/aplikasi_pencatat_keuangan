@@ -8,11 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///  - amoled : selalu gelap dengan latar hitam pekat
 enum ModeTema { sistem, terang, gelap, amoled }
 
-/// Gaya ikon di seluruh aplikasi.
-///  - bawaan    : ikon membulat (gaya awal aplikasi)
-///  - minimalis : ikon garis tipis (outlined)
-///  - tegas     : ikon bersudut (sharp)
-enum GayaIkon { bawaan, minimalis, tegas }
+/// Paket ikon di seluruh aplikasi.
+///  - bawaan    : Material membulat, isi (gaya awal aplikasi)
+///  - minimalis : Material garis (outlined)
+///  - tegas     : Material bersudut (sharp)
+///  - ios       : gaya iPhone, garis tipis
+///  - iosIsi    : gaya iPhone, isi
+enum GayaIkon { bawaan, minimalis, tegas, ios, iosIsi }
 
 /// Pengaturan tampilan yang disimpan di HP (SharedPreferences).
 /// Dipakai lewat satu objek global [pengaturan]. Setiap perubahan langsung
@@ -23,15 +25,16 @@ class PengaturanTampilan extends ChangeNotifier {
   static const ModeTema modeBawaan = ModeTema.amoled;
 
   /// Naikkan angka ini kalau tampilan bawaan diganti lagi di versi berikutnya
-  static const int _versiTema = 2;
+  static const int _versiTema = 3;
 
   ModeTema mode = modeBawaan;
   int aksen = aksenBawaan;
   GayaIkon gayaIkon = GayaIkon.bawaan;
 
-  /// Kalau true, ikon otomatis minimalis saat tema gelap / AMOLED
-  /// (hanya kalau gaya ikon di atas masih "bawaan").
-  bool ikonMinimalisDiGelap = true;
+  /// Kalau true, ikon otomatis bergaya garis saat tema gelap / AMOLED
+  /// (hanya kalau paket ikon di atas masih "bawaan"). Bawaan: mati, supaya
+  /// paket yang dipilih selalu terlihat apa adanya.
+  bool ikonMinimalisDiGelap = false;
 
   SharedPreferences? _prefs;
 
@@ -56,13 +59,19 @@ class PengaturanTampilan extends ChangeNotifier {
 
       // Sekali saja setelah pembaruan: pindah ke tampilan baru (Opsi B).
       // Setelah itu pilihan pengguna di layar Tampilan tetap dihormati.
-      if ((p.getInt('tema_versi') ?? 0) < _versiTema) {
+      final versi = p.getInt('tema_versi') ?? 0;
+      if (versi < 2) {
         mode = modeBawaan;
         aksen = aksenBawaan;
-        await p.setInt('tema_versi', _versiTema);
         await p.setString('tema_mode', mode.name);
         await p.setInt('tema_aksen', aksen);
       }
+      // v3: paket ikon pilihan tidak lagi diganti diam-diam di tema gelap
+      if (versi < 3) {
+        ikonMinimalisDiGelap = false;
+        await p.setBool('tema_ikon_min_gelap', false);
+      }
+      if (versi < _versiTema) await p.setInt('tema_versi', _versiTema);
     } catch (_) {
       // Kalau gagal membaca, pakai nilai bawaan
     }
@@ -99,7 +108,7 @@ class PengaturanTampilan extends ChangeNotifier {
     mode = modeBawaan;
     aksen = aksenBawaan;
     gayaIkon = GayaIkon.bawaan;
-    ikonMinimalisDiGelap = true;
+    ikonMinimalisDiGelap = false;
     _simpanDanSegarkan();
   }
 

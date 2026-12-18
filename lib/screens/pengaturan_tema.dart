@@ -1,7 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Icon;
 
 import '../utils/ikon.dart';
 import '../utils/pengaturan.dart';
+import '../utils/tema.dart';
+import '../widgets/animasi.dart';
 
 /// Layar "Tampilan": mode tema (termasuk AMOLED), warna aksen, dan gaya ikon.
 /// Semua perubahan langsung terlihat dan tersimpan otomatis.
@@ -129,61 +132,35 @@ class PengaturanTema extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // ---------------- GAYA IKON ----------------
-              _Judul('Gaya ikon'),
-              SegmentedButton<GayaIkon>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                    value: GayaIkon.bawaan,
-                    label: Text('Bawaan'),
+              // ---------------- PAKET IKON ----------------
+              _Judul('Paket ikon'),
+              for (final g in GayaIkon.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _KartuPaketIkon(
+                    gaya: g,
+                    terpilih: pengaturan.gayaIkon == g,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      pengaturan.aturGayaIkon(g);
+                    },
                   ),
-                  ButtonSegment(
-                    value: GayaIkon.minimalis,
-                    label: Text('Minimalis'),
+                ),
+              if (efektif != pengaturan.gayaIkon)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+                  child: Text(
+                    'Yang dipakai sekarang: ${_namaGaya(efektif)} '
+                    '(karena tema gelap)',
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
                   ),
-                  ButtonSegment(
-                    value: GayaIkon.tegas,
-                    label: Text('Tegas'),
-                  ),
-                ],
-                selected: {pengaturan.gayaIkon},
-                onSelectionChanged: (s) => pengaturan.aturGayaIkon(s.first),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: cs.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Icon(Icons.home_rounded),
-                    Icon(Icons.restaurant_rounded),
-                    Icon(Icons.account_balance_wallet_rounded),
-                    Icon(Icons.bar_chart_rounded),
-                    Icon(Icons.bolt_rounded),
-                    Icon(Icons.shopping_bag_rounded),
-                    Icon(Icons.savings_rounded),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  'Yang dipakai sekarang: ${_namaGaya(efektif)}',
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
-                ),
-              ),
               SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: const Text('Otomatis minimalis di tema gelap'),
+                title: const Text('Otomatis garis di tema gelap'),
                 subtitle: const Text(
-                  'Berlaku saat tema gelap atau AMOLED, selama gaya di atas '
-                  'masih "Bawaan".',
+                  'Kalau paket "Bawaan" dipilih, ikon berganti ke gaya garis '
+                  'saat tema gelap atau AMOLED.',
                 ),
                 value: pengaturan.ikonMinimalisDiGelap,
                 onChanged: pengaturan.aturIkonMinimalisDiGelap,
@@ -204,15 +181,154 @@ class PengaturanTema extends StatelessWidget {
     );
   }
 
-  static String _namaGaya(GayaIkon g) {
-    switch (g) {
-      case GayaIkon.bawaan:
-        return 'Bawaan (membulat)';
-      case GayaIkon.minimalis:
-        return 'Minimalis (garis tipis)';
-      case GayaIkon.tegas:
-        return 'Tegas (bersudut)';
-    }
+  static String _namaGaya(GayaIkon g) => namaPaketIkon(g);
+}
+
+/// Nama paket ikon untuk ditampilkan.
+String namaPaketIkon(GayaIkon g) {
+  switch (g) {
+    case GayaIkon.bawaan:
+      return 'Bawaan';
+    case GayaIkon.minimalis:
+      return 'Garis';
+    case GayaIkon.tegas:
+      return 'Tegas';
+    case GayaIkon.ios:
+      return 'iOS Garis';
+    case GayaIkon.iosIsi:
+      return 'iOS Isi';
+  }
+}
+
+String _keteranganPaket(GayaIkon g) {
+  switch (g) {
+    case GayaIkon.bawaan:
+      return 'Material membulat, penuh';
+    case GayaIkon.minimalis:
+      return 'Material garis tipis, ringan dilihat';
+    case GayaIkon.tegas:
+      return 'Material bersudut tajam';
+    case GayaIkon.ios:
+      return 'Gaya iPhone, garis halus';
+    case GayaIkon.iosIsi:
+      return 'Gaya iPhone, penuh';
+  }
+}
+
+/// Satu pilihan paket ikon: nama, keterangan, dan pratinjau 6 ikon
+/// yang digambar dengan paket itu.
+class _KartuPaketIkon extends StatelessWidget {
+  const _KartuPaketIkon({
+    required this.gaya,
+    required this.terpilih,
+    required this.onTap,
+  });
+
+  final GayaIkon gaya;
+  final bool terpilih;
+  final VoidCallback onTap;
+
+  static const List<IconData> _contoh = [
+    Icons.home_rounded,
+    Icons.restaurant_rounded,
+    Icons.account_balance_wallet_rounded,
+    Icons.bar_chart_rounded,
+    Icons.bolt_rounded,
+    Icons.shopping_bag_rounded,
+    Icons.savings_rounded,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Tekan(
+      skala: 0.97,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: terpilih
+              ? cs.primary.withValues(alpha: 0.10)
+              : latarKartuDari(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: terpilih ? cs.primary : cs.outlineVariant,
+            width: terpilih ? 1.6 : 1,
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              namaPaketIkon(gaya),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              _keteranganPaket(gaya),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AnimatedScale(
+                        scale: terpilih ? 1 : 0,
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutBack,
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: cs.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 16,
+                            color: cs.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (final i in _contoh)
+                        IkonGaya(
+                          i,
+                          gaya,
+                          size: 24,
+                          color: terpilih ? cs.primary : cs.onSurface,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/animasi.dart';
@@ -7,6 +8,21 @@ const String hurufUtama = 'SpaceGrotesk';
 
 /// Huruf untuk angka rupiah: lebar tiap angka sama, jadi saldo rapi sejajar.
 const String hurufAngka = 'JetBrainsMono';
+
+/// Gaya bar status (atas) dan bar navigasi sistem Android (bawah).
+/// Latarnya transparan supaya menyatu dengan aplikasi; ikonnya gelap di
+/// mode terang dan terang di mode gelap.
+SystemUiOverlayStyle gayaBarSistem(bool gelap) => SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: gelap ? Brightness.light : Brightness.dark,
+      statusBarBrightness: gelap ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness:
+          gelap ? Brightness.light : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+      systemStatusBarContrastEnforced: false,
+    );
 
 /// Warna "keluar / pengeluaran" yang serasi dengan tema saat ini.
 Color warnaKeluarDari(BuildContext context) {
@@ -105,6 +121,7 @@ ThemeData buatTema({
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      systemOverlayStyle: gayaBarSistem(gelap),
       titleTextStyle: TextStyle(
         fontFamily: hurufUtama,
         fontSize: 22,

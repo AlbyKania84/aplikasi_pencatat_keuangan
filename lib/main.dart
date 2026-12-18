@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,9 @@ import 'utils/tema.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Layar penuh sampai ke tepi: bar status dan bar navigasi sistem dibuat
+  // transparan, jadi warnanya selalu mengikuti latar aplikasi (terang/gelap).
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await initializeDateFormatting('id_ID');
   await pengaturan.muat(); // baca tema yang tersimpan sebelum aplikasi tampil
   final sudahLihat = await muatProfil(); // sudah pernah lihat sambutan?
@@ -50,6 +54,14 @@ class AplikasiKas extends StatelessWidget {
             amoled: amoled,
           ),
           themeMode: modeTema,
+          // Warna & ikon bar sistem (atas dan bawah) mengikuti tema aktif
+          builder: (context, child) {
+            final gelap = Theme.of(context).brightness == Brightness.dark;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: gayaBarSistem(gelap),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: GerbangSambutan(
             sudahLihat: sudahLihatSambutan,
             utama: const KerangkaUtama(),

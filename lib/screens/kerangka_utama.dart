@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Icon;
 
@@ -14,12 +16,12 @@ import '../utils/ikon.dart';
 import '../widgets/animasi.dart';
 
 /// Kerangka utama aplikasi (gaya Opsi B): isi halaman di atas, menu bar
-/// hitam di bawah dengan tombol Catat kotak membulat yang sedikit menonjol.
+/// kapsul mengambang di bawah dengan tombol Catat di tengah.
 ///
 ///  [Beranda] [Anggaran]  [ + ]  [Grafik] [Menu ...]
 ///
-/// Pindah tab memakai efek pudar + geser halus; isi tiap tab tetap tersimpan
-/// (posisi gulir tidak hilang).
+/// Beranda, Anggaran, dan Grafik bisa digeser kiri/kanan. Isi tiap halaman
+/// tetap tersimpan (posisi gulir tidak hilang).
 class KerangkaUtama extends StatefulWidget {
   const KerangkaUtama({super.key});
 
@@ -31,14 +33,48 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
   // 0 = Beranda, 1 = Anggaran, 2 = Grafik
   int _tab = 0;
 
+  // Halaman bisa digeser kiri/kanan; tombol di menu bawah juga memakai ini
+  final PageController _halamanC = PageController();
+
+  // true saat halaman sedang digeser otomatis karena tombol menu ditekan,
+  // supaya halaman yang dilewati (mis. Anggaran saat Beranda -> Grafik)
+  // tidak sempat dianggap terpilih.
+  bool _geserOtomatis = false;
+
+  @override
+  void dispose() {
+    _halamanC.dispose();
+    super.dispose();
+  }
+
   static const List<Widget> _halaman = [
     DaftarTransaksi(),
     HalamanAnggaran(),
     GrafikBulanan(),
   ];
 
-  void _pilihTab(int i) {
+  Future<void> _pilihTab(int i) async {
     if (i == _tab) return;
+    HapticFeedback.selectionClick();
+    setState(() => _tab = i);
+    if (!_halamanC.hasClients) return;
+    final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (kurangi) {
+      _halamanC.jumpToPage(i);
+      return;
+    }
+    _geserOtomatis = true;
+    await _halamanC.animateToPage(
+      i,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
+    _geserOtomatis = false;
+  }
+
+  /// Dipanggil saat halaman digeser dengan jari.
+  void _halamanBerganti(int i) {
+    if (_geserOtomatis || i == _tab) return;
     HapticFeedback.selectionClick();
     setState(() => _tab = i);
   }
@@ -130,19 +166,23 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
         if (!didPop) _pilihTab(0);
       },
       child: Scaffold(
-        body: Stack(
-          fit: StackFit.expand,
+        // Isi halaman tetap terlihat (tergulir) di belakang menu mengambang
+        extendBody: true,
+        body: PageView(
+          controller: _halamanC,
+          onPageChanged: _halamanBerganti,
           children: [
             for (var i = 0; i < _halaman.length; i++)
-              _LapisanTab(
-                aktif: _tab == i,
-                arah: (i - _tab).sign.toDouble(),
+              _HalamanGeser(
+                controller: _halamanC,
+                indeks: i,
                 child: _halaman[i],
               ),
           ],
         ),
         bottomNavigationBar: _NavBawah(
           tab: _tab,
+          halaman: _halamanC,
           onPilih: _pilihTab,
           onCatat: _catat,
           onMenu: _bukaMenu,
@@ -152,124 +192,184 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
   }
 }
 
-/// Satu tab. Tab yang tidak aktif memudar dan bergeser sedikit ke arah
-/// letaknya (kiri/kanan), lalu dibekukan supaya tidak memakan baterai.
-class _LapisanTab extends StatelessWidget {
-  const _LapisanTab({
-    required this.aktif,
-    required this.arah,
+/// Satu halaman di dalam PageView.
+///  - Isinya tetap disimpan saat digeser pergi (posisi gulir tidak hilang).
+///  - Saat digeser, halaman yang keluar sedikit mengecil dan memudar,
+///    jadi perpindahannya terasa berlapis, bukan sekadar bergeser.
+class _HalamanGeser extends StatefulWidget {
+  const _HalamanGeser({
+    required this.controller,
+    required this.indeks,
     required this.child,
   });
 
-  final bool aktif;
-  final double arah;
+  final PageController controller;
+  final int indeks;
   final Widget child;
 
   @override
+  State<_HalamanGeser> createState() => _HalamanGeserState();
+}
+
+class _HalamanGeserState extends State<_HalamanGeser>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final durasi =
-        kurangi ? Duration.zero : const Duration(milliseconds: 280);
-    return AnimatedSlide(
-      offset: aktif ? Offset.zero : Offset(0.05 * arah, 0),
-      duration: durasi,
-      curve: Curves.easeOutCubic,
-      child: AnimatedOpacity(
-        opacity: aktif ? 1 : 0,
-        duration: durasi,
-        curve: aktif ? Curves.easeOut : Curves.easeIn,
-        child: IgnorePointer(
-          ignoring: !aktif,
-          child: ExcludeSemantics(
-            excluding: !aktif,
-            child: TickerMode(enabled: aktif, child: child),
-          ),
-        ),
-      ),
+    if (kurangi) return widget.child;
+
+    return AnimatedBuilder(
+      animation: widget.controller,
+      child: widget.child,
+      builder: (context, child) {
+        final c = widget.controller;
+        var posisi = widget.indeks.toDouble();
+        if (c.hasClients && c.position.haveDimensions) {
+          posisi = c.page ?? posisi;
+        }
+        final jarak = (widget.indeks - posisi).abs().clamp(0.0, 1.0);
+        return Opacity(
+          opacity: 1 - jarak * 0.35,
+          child: Transform.scale(scale: 1 - jarak * 0.05, child: child),
+        );
+      },
     );
   }
 }
 
+/// Menu bar bawah berbentuk kapsul yang mengambang di atas isi halaman.
+/// Latarnya agak tembus pandang dengan efek blur, dan ada "pil" penanda
+/// tab aktif yang meluncur halus saat tab berganti.
 class _NavBawah extends StatelessWidget {
   const _NavBawah({
     required this.tab,
+    required this.halaman,
     required this.onPilih,
     required this.onCatat,
     required this.onMenu,
   });
 
   final int tab;
+  final PageController halaman;
   final ValueChanged<int> onPilih;
   final VoidCallback onCatat;
   final VoidCallback onMenu;
 
-  static const double _tinggiBar = 74;
-  static const double _tonjolan = 18; // seberapa tinggi tombol Catat menonjol
+  static const double tinggi = 68;
+  static const double jarakBawah = 12;
+
+  /// Posisi halaman (boleh pecahan saat sedang digeser) -> posisi slot.
+  /// Halaman 0, 1, 2 ada di slot 0, 1, 3 (slot 2 = tombol Catat), jadi
+  /// dari halaman 1 ke 2 pil melompati tombol Catat.
+  double _slotDari(double p) => p <= 1 ? p : 1 + (p - 1) * 2;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final gelap = Theme.of(context).brightness == Brightness.dark;
     final bawah = MediaQuery.paddingOf(context).bottom;
-
-    return SizedBox(
-      height: _tinggiBar + _tonjolan + bawah,
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: _tinggiBar + bawah,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, jarakBawah + bawah),
+      child: Container(
+        height: tinggi,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(tinggi / 2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: gelap ? 0.6 : 0.14),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(tinggi / 2),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: cs.surface,
-                border: Border(top: BorderSide(color: cs.outlineVariant)),
-              ),
-              child: Padding(
-                padding: EdgeInsets.only(bottom: bawah),
-                child: Row(
-                  children: [
-                    _ItemNav(
-                      label: 'Beranda',
-                      ikon: Icons.home_outlined,
-                      ikonAktif: Icons.home_rounded,
-                      aktif: tab == 0,
-                      onTap: () => onPilih(0),
-                    ),
-                    _ItemNav(
-                      label: 'Anggaran',
-                      ikon: Icons.donut_large_rounded,
-                      ikonAktif: Icons.donut_large_rounded,
-                      aktif: tab == 1,
-                      onTap: () => onPilih(1),
-                    ),
-                    const SizedBox(width: 76),
-                    _ItemNav(
-                      label: 'Grafik',
-                      ikon: Icons.bar_chart_outlined,
-                      ikonAktif: Icons.bar_chart_rounded,
-                      aktif: tab == 2,
-                      onTap: () => onPilih(2),
-                    ),
-                    _ItemNav(
-                      label: 'Menu',
-                      ikon: Icons.more_horiz_rounded,
-                      ikonAktif: Icons.more_horiz_rounded,
-                      aktif: false,
-                      onTap: onMenu,
-                    ),
-                  ],
+                color: (gelap ? const Color(0xFF141414) : cs.surfaceContainerHigh)
+                    .withValues(alpha: 0.86),
+                borderRadius: BorderRadius.circular(tinggi / 2),
+                border: Border.all(
+                  color: gelap ? const Color(0xFF2A2A2A) : cs.outlineVariant,
                 ),
+              ),
+              child: LayoutBuilder(
+                builder: (context, batas) {
+                  final lebarSlot = batas.maxWidth / 5;
+                  return Stack(
+                    children: [
+                      // Pil penanda tab aktif: ikut bergerak bersama jari
+                      // saat halaman digeser
+                      AnimatedBuilder(
+                        animation: halaman,
+                        builder: (context, _) {
+                          var p = tab.toDouble();
+                          if (halaman.hasClients &&
+                              halaman.position.haveDimensions) {
+                            p = halaman.page ?? p;
+                          }
+                          return Positioned(
+                            left: _slotDari(p) * lebarSlot + 6,
+                            top: 8,
+                            width: lebarSlot - 12,
+                            height: tinggi - 18,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: cs.primary.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      Row(
+                        children: [
+                          _ItemNav(
+                            label: 'Beranda',
+                            ikon: Icons.home_outlined,
+                            ikonAktif: Icons.home_rounded,
+                            aktif: tab == 0,
+                            onTap: () => onPilih(0),
+                          ),
+                          _ItemNav(
+                            label: 'Anggaran',
+                            ikon: Icons.donut_large_rounded,
+                            ikonAktif: Icons.donut_large_rounded,
+                            aktif: tab == 1,
+                            onTap: () => onPilih(1),
+                          ),
+                          Expanded(
+                            child: Center(child: _TombolCatat(onTap: onCatat)),
+                          ),
+                          _ItemNav(
+                            label: 'Grafik',
+                            ikon: Icons.bar_chart_outlined,
+                            ikonAktif: Icons.bar_chart_rounded,
+                            aktif: tab == 2,
+                            onTap: () => onPilih(2),
+                          ),
+                          _ItemNav(
+                            label: 'Menu',
+                            ikon: Icons.more_horiz_rounded,
+                            ikonAktif: Icons.more_horiz_rounded,
+                            aktif: false,
+                            onTap: onMenu,
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Center(child: _TombolCatat(onTap: onCatat)),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -284,17 +384,17 @@ class _TombolCatat extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final gelap = Theme.of(context).brightness == Brightness.dark;
     return Tekan(
-      skala: 0.88,
+      skala: 0.86,
       child: Container(
-        width: 58,
-        height: 58,
+        width: 52,
+        height: 52,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: cs.primary.withValues(alpha: gelap ? 0.35 : 0.25),
-              blurRadius: 18,
-              offset: const Offset(0, 4),
+              color: cs.primary.withValues(alpha: gelap ? 0.40 : 0.28),
+              blurRadius: 16,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -306,7 +406,7 @@ class _TombolCatat extends StatelessWidget {
             onTap: onTap,
             child: Tooltip(
               message: 'Catat transaksi',
-              child: Icon(Icons.add_rounded, size: 30, color: cs.onPrimary),
+              child: Icon(Icons.add_rounded, size: 28, color: cs.onPrimary),
             ),
           ),
         ),
@@ -349,7 +449,7 @@ class _ItemNav extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AnimatedScale(
-                  scale: aktif ? 1.12 : 1,
+                  scale: aktif ? 1.1 : 1,
                   duration: durasi,
                   curve: Curves.easeOutBack,
                   child: TweenAnimationBuilder<Color?>(
@@ -372,18 +472,6 @@ class _ItemNav extends StatelessWidget {
                     fontWeight: aktif ? FontWeight.w700 : FontWeight.w500,
                   ),
                   child: Text(label),
-                ),
-                const SizedBox(height: 4),
-                // Garis kecil penanda tab aktif, melebar saat dipilih
-                AnimatedContainer(
-                  duration: durasi,
-                  curve: Curves.easeOutCubic,
-                  width: aktif ? 16 : 0,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: cs.primary,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
                 ),
               ],
             ),

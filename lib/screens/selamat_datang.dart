@@ -168,6 +168,8 @@ class _LayarSambutanState extends State<LayarSambutan> {
                           'Pilih jenis: Keluar, Masuk, atau Transfer antar kartu.'),
                       _Butir(Icons.edit_note_rounded,
                           'Isi nama barang, jumlah (boleh 0,5), dan harga. Total dihitung otomatis.'),
+                      _Butir(Icons.delete_rounded,
+                          'Ketuk transaksi untuk mengubah, tekan lama untuk menghapus.'),
                     ],
                   ),
                   const _HalamanInfo(
@@ -176,7 +178,9 @@ class _LayarSambutanState extends State<LayarSambutan> {
                     isi: 'Pisahkan uang tunai, bank, dan e-wallet dengan rapi.',
                     butir: [
                       _Butir(Icons.credit_card_rounded,
-                          'Di Beranda, geser kartu dompet ke samping. Ketuk kartu untuk menyaring transaksi.'),
+                          'Di Beranda, geser kartu dompet ke samping untuk menyaring transaksi. Ketuk kartu untuk mengubahnya, tekan lama untuk menghapus.'),
+                      _Butir(Icons.swap_horiz_rounded,
+                          'Geser layar ke kiri/kanan (di luar kartu) untuk pindah antara Beranda, Anggaran, dan Grafik.'),
                       _Butir(Icons.savings_rounded,
                           'Di tab Anggaran, tetapkan batas pengeluaran bulanan dan pantau sisanya.'),
                       _Butir(Icons.bar_chart_rounded,

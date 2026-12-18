@@ -242,7 +242,13 @@ class _HalamanAnggaranState extends State<HalamanAnggaran> {
     final kunci = kunciBulan(_bulan);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      // bawah: ruang untuk menu bawah yang mengambang
+      padding: EdgeInsets.fromLTRB(
+        20,
+        4,
+        20,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         // ---------- PILIH BULAN ----------
         Row(
