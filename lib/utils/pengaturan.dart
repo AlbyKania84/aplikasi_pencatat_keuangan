@@ -18,9 +18,14 @@ enum GayaIkon { bawaan, minimalis, tegas }
 /// Dipakai lewat satu objek global [pengaturan]. Setiap perubahan langsung
 /// menyegarkan seluruh aplikasi dan tersimpan otomatis.
 class PengaturanTampilan extends ChangeNotifier {
-  static const int aksenBawaan = 0xFF00897B; // teal, seperti sebelumnya
+  /// Hijau neon gaya Opsi B (AMOLED Neon)
+  static const int aksenBawaan = 0xFFC6F432;
+  static const ModeTema modeBawaan = ModeTema.amoled;
 
-  ModeTema mode = ModeTema.sistem;
+  /// Naikkan angka ini kalau tampilan bawaan diganti lagi di versi berikutnya
+  static const int _versiTema = 2;
+
+  ModeTema mode = modeBawaan;
   int aksen = aksenBawaan;
   GayaIkon gayaIkon = GayaIkon.bawaan;
 
@@ -48,6 +53,16 @@ class PengaturanTampilan extends ChangeNotifier {
           _ambilEnum(GayaIkon.values, p.getString('tema_gaya_ikon'), gayaIkon);
       ikonMinimalisDiGelap =
           p.getBool('tema_ikon_min_gelap') ?? ikonMinimalisDiGelap;
+
+      // Sekali saja setelah pembaruan: pindah ke tampilan baru (Opsi B).
+      // Setelah itu pilihan pengguna di layar Tampilan tetap dihormati.
+      if ((p.getInt('tema_versi') ?? 0) < _versiTema) {
+        mode = modeBawaan;
+        aksen = aksenBawaan;
+        await p.setInt('tema_versi', _versiTema);
+        await p.setString('tema_mode', mode.name);
+        await p.setInt('tema_aksen', aksen);
+      }
     } catch (_) {
       // Kalau gagal membaca, pakai nilai bawaan
     }
@@ -81,7 +96,7 @@ class PengaturanTampilan extends ChangeNotifier {
   }
 
   void aturUlang() {
-    mode = ModeTema.sistem;
+    mode = modeBawaan;
     aksen = aksenBawaan;
     gayaIkon = GayaIkon.bawaan;
     ikonMinimalisDiGelap = true;

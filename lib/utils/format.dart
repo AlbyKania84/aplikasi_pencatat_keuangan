@@ -7,6 +7,11 @@ final NumberFormat _formatRupiah =
 
 String rupiah(int angka) => _formatRupiah.format(angka);
 
+final NumberFormat _formatRibuan = NumberFormat.decimalPattern('id_ID');
+
+/// 6000000 -> "6.000.000" (tanpa "Rp", untuk tampilan angka gaya Opsi B)
+String angkaRibuan(int angka) => _formatRibuan.format(angka);
+
 String tanggalPanjang(DateTime tgl) =>
     DateFormat('EEEE, d MMMM y', 'id_ID').format(tgl);
 

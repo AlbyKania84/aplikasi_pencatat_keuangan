@@ -10,7 +10,8 @@ class PengaturanTema extends StatelessWidget {
 
   // Pilihan warna aksen cepat (format ARGB)
   static const List<int> _paletAksen = [
-    0xFF00897B, // teal (bawaan)
+    0xFFC6F432, // hijau neon (bawaan, Opsi B)
+    0xFF00897B, // teal
     0xFF1E88E5, // biru
     0xFF3949AB, // indigo
     0xFF8E24AA, // ungu

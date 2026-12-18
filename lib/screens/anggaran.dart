@@ -5,6 +5,8 @@ import '../data/database.dart';
 import '../data/ikon_data.dart';
 import '../utils/format.dart';
 import '../utils/ikon.dart';
+import '../utils/tema.dart';
+import '../widgets/animasi.dart';
 
 /// Anggaran bulanan:
 ///  - satu anggaran TOTAL per bulan
@@ -237,51 +239,86 @@ class _HalamanAnggaranState extends State<HalamanAnggaran> {
         if (!anggaranKategori.containsKey(k.id)) k,
     ];
 
+    final kunci = kunciBulan(_bulan);
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
         // ---------- PILIH BULAN ----------
         Row(
           children: [
-            IconButton(
-              tooltip: 'Bulan sebelumnya',
-              onPressed: () => _geserBulan(-1),
-              icon: const Icon(Icons.chevron_left_rounded),
-            ),
-            Expanded(
-              child: Text(
-                namaBulan(_bulan),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+            Tekan(
+              skala: 0.88,
+              child: IconButton.outlined(
+                tooltip: 'Bulan sebelumnya',
+                style: IconButton.styleFrom(
+                  side: BorderSide(color: cs.outlineVariant),
+                ),
+                onPressed: () => _geserBulan(-1),
+                icon: const Icon(Icons.chevron_left_rounded),
               ),
             ),
-            IconButton(
-              tooltip: 'Bulan berikutnya',
-              onPressed: () => _geserBulan(1),
-              icon: const Icon(Icons.chevron_right_rounded),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 280),
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.3),
+                      end: Offset.zero,
+                    ).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: Text(
+                  namaBulan(_bulan),
+                  key: ValueKey(kunci),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            Tekan(
+              skala: 0.88,
+              child: IconButton.outlined(
+                tooltip: 'Bulan berikutnya',
+                style: IconButton.styleFrom(
+                  side: BorderSide(color: cs.outlineVariant),
+                ),
+                onPressed: () => _geserBulan(1),
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
 
         // ---------- ANGGARAN TOTAL ----------
-        _KartuTotal(
-          batas: anggaranTotal?.batas,
-          terpakai: totalPakai,
-          onTap: () => _aturTotal(anggaranTotal),
+        MunculBertahap(
+          key: ValueKey('total-$kunci'),
+          child: _KartuTotal(
+            batas: anggaranTotal?.batas,
+            terpakai: totalPakai,
+            onTap: () => _aturTotal(anggaranTotal),
+          ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
 
         // ---------- PER KATEGORI ----------
         Row(
           children: [
             Text(
-              'Per kategori',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              'PER KATEGORI',
+              style: TextStyle(
+                fontSize: 13,
+                letterSpacing: 1.4,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurfaceVariant,
+              ),
             ),
             const Spacer(),
             TextButton.icon(
@@ -293,26 +330,34 @@ class _HalamanAnggaranState extends State<HalamanAnggaran> {
         ),
         const SizedBox(height: 4),
         if (adaBaris.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              'Belum ada batas per kategori di ${namaBulan(_bulan)}.\n'
-              'Tekan Tambah, atau salin dari bulan lalu lewat menu di '
-              'kanan atas.',
-              style: TextStyle(color: cs.onSurfaceVariant),
+          MunculBertahap(
+            key: ValueKey('kosong-$kunci'),
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: cs.outlineVariant),
+              ),
+              child: Text(
+                'Belum ada batas per kategori di ${namaBulan(_bulan)}.\n'
+                'Tekan Tambah, atau salin dari bulan lalu lewat menu di '
+                'kanan atas.',
+                style: TextStyle(color: cs.onSurfaceVariant),
+              ),
             ),
           )
         else
-          for (final k in adaBaris)
-            _BarisKategori(
-              kategori: k,
-              batas: anggaranKategori[k.id]!.batas,
-              terpakai: pakaiKategori[k.id] ?? 0,
-              onTap: () => _aturKategori(k, anggaranKategori[k.id]),
+          for (var i = 0; i < adaBaris.length; i++)
+            MunculBertahap(
+              key: ValueKey('kat-${adaBaris[i].id}-$kunci'),
+              urutan: i + 1,
+              child: _BarisKategori(
+                kategori: adaBaris[i],
+                batas: anggaranKategori[adaBaris[i].id]!.batas,
+                terpakai: pakaiKategori[adaBaris[i].id] ?? 0,
+                onTap: () =>
+                    _aturKategori(adaBaris[i], anggaranKategori[adaBaris[i].id]),
+              ),
             ),
       ],
     );
@@ -323,10 +368,59 @@ class _HalamanAnggaranState extends State<HalamanAnggaran> {
 // Warna progres: aman -> hampir habis -> melebihi
 // ------------------------------------------------------------
 
-Color _warnaProgres(double rasio, ColorScheme cs) {
-  if (rasio > 1) return cs.error;
-  if (rasio >= 0.8) return cs.tertiary;
-  return cs.primary;
+Color _warnaProgres(double rasio, BuildContext context) {
+  if (rasio > 1) return warnaKeluarDari(context);
+  if (rasio >= 0.8) return warnaWaspadaDari(context);
+  return Theme.of(context).colorScheme.primary;
+}
+
+String _rp(int v) => v < 0 ? '-Rp${angkaRibuan(-v)}' : 'Rp${angkaRibuan(v)}';
+
+/// Bilah progres yang mengisi perlahan saat tampil / berubah.
+class _BilahProgres extends StatelessWidget {
+  const _BilahProgres({
+    required this.rasio,
+    required this.warna,
+    required this.tinggi,
+  });
+
+  final double rasio;
+  final Color warna;
+  final double tinggi;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(tinggi),
+      child: SizedBox(
+        height: tinggi,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: cs.surfaceContainerHighest),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: rasio.clamp(0.0, 1.0)),
+              duration:
+                  kurangi ? Duration.zero : const Duration(milliseconds: 800),
+              curve: Curves.easeOutCubic,
+              builder: (context, v, _) => FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: v,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: warna,
+                    borderRadius: BorderRadius.circular(tinggi),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _KartuTotal extends StatelessWidget {
@@ -343,50 +437,86 @@ class _KartuTotal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final gelap = Theme.of(context).brightness == Brightness.dark;
     final b = batas;
+    final rasio = (b == null || b == 0) ? 0.0 : terpakai / b;
+    final warna = _warnaProgres(rasio, context);
 
-    return Material(
-      color: cs.primaryContainer,
-      borderRadius: BorderRadius.circular(28),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(28),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: b == null
-              ? Row(
-                  children: [
-                    Icon(Icons.savings_rounded,
-                        size: 32, color: cs.onPrimaryContainer),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Anggaran total belum diatur',
-                            style: TextStyle(
-                              color: cs.onPrimaryContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Terpakai bulan ini ${rupiah(terpakai)}. '
-                            'Ketuk untuk mengatur.',
-                            style: TextStyle(
-                              color: cs.onPrimaryContainer,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              : _isiAda(context, cs, b),
+    return Tekan(
+      skala: 0.97,
+      child: Material(
+        color: latarKartuDari(context),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26),
+          side: BorderSide(
+            color: gelap ? const Color(0xFF2A2A2A) : cs.outlineVariant,
+          ),
+        ),
+        child: Stack(
+          children: [
+            // Cahaya lembut warna status di pojok kanan atas
+            Positioned(
+              right: -60,
+              top: -80,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 400),
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      warna.withValues(alpha: 0.22),
+                      warna.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: b == null ? _isiKosong(cs) : _isiAda(context, cs, b),
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _isiKosong(ColorScheme cs) {
+    return Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: cs.primary,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Icon(Icons.savings_rounded, color: cs.onPrimary),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Anggaran total belum diatur',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Terpakai bulan ini ${_rp(terpakai)}. Ketuk untuk mengatur.',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -394,49 +524,87 @@ class _KartuTotal extends StatelessWidget {
     final rasio = b == 0 ? 0.0 : terpakai / b;
     final sisa = b - terpakai;
     final lebih = sisa < 0;
-    final warna = _warnaProgres(rasio, cs);
+    final warna = _warnaProgres(rasio, context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Anggaran total',
-          style: TextStyle(color: cs.onPrimaryContainer, fontSize: 12.5),
+        Row(
+          children: [
+            Text(
+              'ANGGARAN TOTAL',
+              style: TextStyle(
+                color: cs.onSurfaceVariant,
+                fontSize: 11.5,
+                letterSpacing: 1.4,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              '${(rasio * 100).round()}%',
+              style: TextStyle(
+                fontFamily: hurufAngka,
+                color: warna,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 2),
-        Text(
-          rupiah(b),
-          style: TextStyle(
-            color: cs.onPrimaryContainer,
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
+        AngkaBerjalan(
+          nilai: b,
+          format: _rp,
+          style: const TextStyle(
+            fontFamily: hurufAngka,
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
           ),
         ),
         const SizedBox(height: 14),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: rasio.clamp(0.0, 1.0),
-            minHeight: 12,
-            color: warna,
-            backgroundColor: cs.surface.withValues(alpha: 0.6),
-          ),
-        ),
-        const SizedBox(height: 10),
+        _BilahProgres(rasio: rasio, warna: warna, tinggi: 10),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Terpakai ${rupiah(terpakai)} (${(rasio * 100).round()}%)',
-                style: TextStyle(color: cs.onPrimaryContainer),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Terpakai',
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                  ),
+                  AngkaBerjalan(
+                    nilai: terpakai,
+                    format: _rp,
+                    style: const TextStyle(
+                      fontFamily: hurufAngka,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
               ),
             ),
-            Text(
-              lebih ? 'Lebih ${rupiah(-sisa)}' : 'Sisa ${rupiah(sisa)}',
-              style: TextStyle(
-                color: lebih ? cs.error : cs.onPrimaryContainer,
-                fontWeight: FontWeight.w800,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  lebih ? 'Lebih' : 'Sisa',
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                ),
+                AngkaBerjalan(
+                  nilai: sisa.abs(),
+                  format: _rp,
+                  style: TextStyle(
+                    fontFamily: hurufAngka,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: lebih ? warnaKeluarDari(context) : cs.primary,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -464,89 +632,95 @@ class _BarisKategori extends StatelessWidget {
     final rasio = batas == 0 ? 0.0 : terpakai / batas;
     final sisa = batas - terpakai;
     final lebih = sisa < 0;
-    final warna = _warnaProgres(rasio, cs);
+    final warna = _warnaProgres(rasio, context);
 
-    return Card(
-      elevation: 0,
-      color: cs.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Tekan(
+        child: Material(
+          color: Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: cs.outlineVariant),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: cs.secondaryContainer,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      ikonKategoriDari(kategori.ikon),
-                      size: 22,
-                      color: cs.onSecondaryContainer,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      kategori.nama,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: cs.outline.withValues(alpha: 0.6),
                           ),
-                    ),
-                  ),
-                  Text(
-                    '${(rasio * 100).round()}%',
-                    style: TextStyle(
-                      color: warna,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: rasio.clamp(0.0, 1.0),
-                  minHeight: 8,
-                  color: warna,
-                  backgroundColor: cs.surfaceContainerHighest,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${rupiah(terpakai)} dari ${rupiah(batas)}',
-                      style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontSize: 12.5,
+                        ),
+                        child: Icon(
+                          ikonKategoriDari(kategori.ikon),
+                          size: 20,
+                          color: warna,
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          kategori.nama,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${(rasio * 100).round()}%',
+                        style: TextStyle(
+                          fontFamily: hurufAngka,
+                          color: warna,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    lebih ? 'Lebih ${rupiah(-sisa)}' : 'Sisa ${rupiah(sisa)}',
-                    style: TextStyle(
-                      color: lebih ? cs.error : cs.onSurfaceVariant,
-                      fontSize: 12.5,
-                      fontWeight: lebih ? FontWeight.w700 : FontWeight.w500,
-                    ),
+                  const SizedBox(height: 10),
+                  _BilahProgres(rasio: rasio, warna: warna, tinggi: 8),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${_rp(terpakai)} dari ${_rp(batas)}',
+                          style: TextStyle(
+                            fontFamily: hurufAngka,
+                            color: cs.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        lebih ? 'Lebih ${_rp(-sisa)}' : 'Sisa ${_rp(sisa)}',
+                        style: TextStyle(
+                          fontFamily: hurufAngka,
+                          color: lebih
+                              ? warnaKeluarDari(context)
+                              : cs.onSurfaceVariant,
+                          fontSize: 12,
+                          fontWeight: lebih ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),

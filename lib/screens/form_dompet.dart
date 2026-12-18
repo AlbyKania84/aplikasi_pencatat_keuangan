@@ -10,6 +10,7 @@ import '../data/ikon_data.dart';
 import '../widgets/kartu_dompet.dart';
 import 'potong_foto.dart';
 import '../utils/ikon.dart';
+import '../widgets/animasi.dart';
 
 // Warna tambahan: merah dan hitam (ditaruh setelah palet bawaan).
 const int _warnaMerah = 0xFFC62828;
@@ -391,12 +392,17 @@ class _FormDompetState extends State<FormDompet> {
                 ),
                 const SizedBox(height: 32),
 
-                FilledButton.icon(
-                  onPressed: _simpan,
-                  icon: const Icon(Icons.check_rounded),
-                  label: const Text('Simpan'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(54),
+                Tekan(
+                  child: FilledButton.icon(
+                    onPressed: _simpan,
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Simpan'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),

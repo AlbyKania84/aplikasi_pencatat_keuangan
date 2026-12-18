@@ -176,7 +176,7 @@ class _LembarExportState extends State<_LembarExport> {
             Text(
               'Export ke Excel',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
             ),
             const SizedBox(height: 20),

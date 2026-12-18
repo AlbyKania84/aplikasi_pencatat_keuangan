@@ -5,6 +5,8 @@ import '../data/database.dart';
 import '../data/ikon_data.dart';
 import '../utils/format.dart';
 import '../utils/ikon.dart';
+import '../utils/tema.dart';
+import '../widgets/animasi.dart';
 
 // ------------------------------------------------------------
 // Data sementara untuk grafik
@@ -173,38 +175,61 @@ class _GrafikBulananState extends State<GrafikBulanan> {
     final selisih = pilih.masuk - pilih.keluar;
     final namaBulan = DateFormat('MMMM y', 'id_ID').format(pilih.awal);
     final lebarBatang = _jumlahBulan <= 6 ? 12.0 : 7.0;
+    final warnaKeluar = warnaKeluarDari(context);
+    // Saat dompet / rentang bulan berganti, batang tumbuh ulang
+    final kunciGrafik = '${dompetPilih ?? 'semua'}-$_jumlahBulan';
+    final kunciRincian = '$kunciGrafik-${pilih.awal.millisecondsSinceEpoch}';
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: [
         // ---------- PILIH DOMPET ----------
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ChoiceChip(
-              avatar: const Icon(Icons.apps_rounded, size: 18),
-              label: const Text('Semua dompet'),
-              selected: dompetPilih == null,
-              onSelected: (_) => setState(() => _dompetId = null),
-            ),
-            for (final d in daftarDompet)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            children: [
               ChoiceChip(
                 avatar: Icon(
-                  ikonDompetDari(d.ikon),
+                  Icons.apps_rounded,
                   size: 18,
-                  color: Color(d.warna),
+                  color: dompetPilih == null ? cs.onPrimary : cs.primary,
                 ),
-                label: Text(d.nama),
-                selected: dompetPilih == d.id,
-                onSelected: (_) => setState(() => _dompetId = d.id),
+                label: const Text('Semua dompet'),
+                selected: dompetPilih == null,
+                onSelected: (_) => setState(() => _dompetId = null),
               ),
-          ],
+              for (final d in daftarDompet) ...[
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  avatar: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: Color(d.warna),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      ikonDompetDari(d.ikon),
+                      size: 11,
+                      color: Color(d.warna).computeLuminance() > 0.4
+                          ? Colors.black
+                          : Colors.white,
+                    ),
+                  ),
+                  label: Text(d.nama),
+                  selected: dompetPilih == d.id,
+                  onSelected: (_) => setState(() => _dompetId = d.id),
+                ),
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: 14),
 
         // ---------- 6 / 12 BULAN ----------
         SegmentedButton<int>(
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: 6, label: Text('6 bulan')),
             ButtonSegment(value: 12, label: Text('12 bulan')),
@@ -218,8 +243,9 @@ class _GrafikBulananState extends State<GrafikBulanan> {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
           decoration: BoxDecoration(
-            color: cs.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(28),
+            color: latarKartuDari(context),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: cs.outlineVariant),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,13 +254,14 @@ class _GrafikBulananState extends State<GrafikBulanan> {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Row(
                   children: [
-                    _legenda(cs.primary, 'Pemasukan'),
+                    _legenda(cs.primary, 'Masuk'),
                     const SizedBox(width: 16),
-                    _legenda(cs.error, 'Pengeluaran'),
+                    _legenda(warnaKeluar, 'Keluar'),
                     const Spacer(),
                     Text(
-                      'Skala: ${_ringkas(maks)}',
+                      'Skala ${_ringkas(maks)}',
                       style: TextStyle(
+                        fontFamily: hurufAngka,
                         fontSize: 11,
                         color: cs.onSurfaceVariant,
                       ),
@@ -248,13 +275,16 @@ class _GrafikBulananState extends State<GrafikBulanan> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final b in daftarBulan)
+                    for (var i = 0; i < daftarBulan.length; i++)
                       Expanded(
                         child: _kolomBulan(
-                          b,
+                          daftarBulan[i],
                           maks,
                           lebarBatang,
-                          b.awal == pilih.awal,
+                          daftarBulan[i].awal == pilih.awal,
+                          warnaKeluar,
+                          i,
+                          kunciGrafik,
                         ),
                       ),
                   ],
@@ -263,42 +293,61 @@ class _GrafikBulananState extends State<GrafikBulanan> {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            'Tap sebuah bulan untuk melihat rinciannya. Transfer antar kartu '
+            'Ketuk sebuah bulan untuk melihat rinciannya. Transfer antar kartu '
             'tidak dihitung (hanya biaya admin transfer yang masuk pengeluaran).',
             style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
 
         // ---------- RINGKASAN BULAN TERPILIH ----------
-        Text(
-          namaBulan,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.3),
+                end: Offset.zero,
+              ).animate(anim),
+              child: child,
+            ),
+          ),
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.centerLeft,
+            children: [...previous, ?current],
+          ),
+          child: Text(
+            namaBulan,
+            key: ValueKey(namaBulan),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: _kotak(
-                'Pemasukan',
-                rupiah(pilih.masuk),
-                cs.primaryContainer,
-                cs.onPrimaryContainer,
+                '↙ Masuk',
+                pilih.masuk,
+                '+',
+                cs.primary,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: _kotak(
-                'Pengeluaran',
-                rupiah(pilih.keluar),
-                cs.errorContainer,
-                cs.onErrorContainer,
+                '↗ Keluar',
+                pilih.keluar,
+                '−',
+                warnaKeluar,
               ),
             ),
           ],
@@ -306,18 +355,22 @@ class _GrafikBulananState extends State<GrafikBulanan> {
         const SizedBox(height: 10),
         _kotak(
           selisih >= 0 ? 'Selisih (surplus)' : 'Selisih (defisit)',
-          '${selisih >= 0 ? '+' : '-'}${rupiah(selisih.abs())}',
-          cs.surfaceContainerHigh,
-          selisih >= 0 ? cs.primary : cs.error,
+          selisih.abs(),
+          selisih >= 0 ? '+' : '−',
+          selisih >= 0 ? cs.primary : warnaKeluar,
+          besar: true,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 26),
 
         // ---------- PENGELUARAN PER KATEGORI ----------
         Text(
-          'Pengeluaran per kategori',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          'PENGELUARAN PER KATEGORI',
+          style: TextStyle(
+            fontSize: 13,
+            letterSpacing: 1.4,
+            fontWeight: FontWeight.w600,
+            color: cs.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 12),
         if (urutKategori.isEmpty)
@@ -331,8 +384,12 @@ class _GrafikBulananState extends State<GrafikBulanan> {
             ),
           )
         else
-          for (final k in urutKategori)
-            _barisKategori(k, totalKeluar),
+          for (var i = 0; i < urutKategori.length; i++)
+            MunculBertahap(
+              key: ValueKey('kat-$kunciRincian-${urutKategori[i].nama}'),
+              urutan: i,
+              child: _barisKategori(urutKategori[i], totalKeluar),
+            ),
       ],
     );
   }
@@ -348,7 +405,10 @@ class _GrafikBulananState extends State<GrafikBulanan> {
         Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(color: warna, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: warna,
+            borderRadius: BorderRadius.circular(3),
+          ),
         ),
         const SizedBox(width: 6),
         Text(teks, style: const TextStyle(fontSize: 12)),
@@ -357,67 +417,106 @@ class _GrafikBulananState extends State<GrafikBulanan> {
   }
 
   /// Satu bulan = sepasang batang (masuk + keluar) dan labelnya
-  Widget _kolomBulan(_Bulan b, int maks, double lebar, bool dipilih) {
+  Widget _kolomBulan(
+    _Bulan b,
+    int maks,
+    double lebar,
+    bool dipilih,
+    Color warnaKeluar,
+    int urutan,
+    String kunciGrafik,
+  ) {
     final cs = Theme.of(context).colorScheme;
     final label = DateFormat('MMM', 'id_ID').format(b.awal);
     final tahun = (b.awal.year % 100).toString().padLeft(2, '0');
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => setState(() => _terpilih = b.awal),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 1),
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          color: dipilih ? cs.primaryContainer.withValues(alpha: 0.55) : null,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _batang(b.masuk / maks, cs.primary, lebar),
-                  const SizedBox(width: 3),
-                  _batang(b.keluar / maks, cs.error, lebar),
-                ],
+    return Tekan(
+      skala: 0.92,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _terpilih = b.awal),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.symmetric(horizontal: 1),
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: dipilih
+                ? cs.primary.withValues(alpha: 0.12)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: dipilih
+                  ? cs.primary.withValues(alpha: 0.5)
+                  : Colors.transparent,
+            ),
+          ),
+          child: Column(
+            children: [
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _batang(b.masuk / maks, cs.primary, lebar, urutan,
+                        'm-$kunciGrafik'),
+                    const SizedBox(width: 3),
+                    _batang(b.keluar / maks, warnaKeluar, lebar, urutan,
+                        'k-$kunciGrafik'),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: _jumlahBulan <= 6 ? 12 : 10,
-                fontWeight: dipilih ? FontWeight.w800 : FontWeight.w500,
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: _jumlahBulan <= 6 ? 12 : 10,
+                  fontWeight: dipilih ? FontWeight.w700 : FontWeight.w500,
+                  color: dipilih ? cs.primary : cs.onSurface,
+                ),
               ),
-            ),
-            Text(
-              tahun,
-              style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant),
-            ),
-          ],
+              Text(
+                tahun,
+                style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _batang(double bagian, Color warna, double lebar) {
+  Widget _batang(
+    double bagian,
+    Color warna,
+    double lebar,
+    int urutan,
+    String kunci,
+  ) {
     // Nilai kecil tetap dibuat terlihat (minimal 2%), nilai 0 = tidak ada batang
     final tinggi = bagian <= 0 ? 0.0 : (bagian < 0.02 ? 0.02 : bagian);
+    final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return SizedBox(
       width: lebar,
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: FractionallySizedBox(
-          heightFactor: tinggi,
-          widthFactor: 1,
-          child: Container(
-            decoration: BoxDecoration(
-              color: warna,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(6),
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey('$kunci-$urutan'),
+        tween: Tween(begin: 0, end: tinggi),
+        duration: kurangi
+            ? Duration.zero
+            : Duration(milliseconds: 550 + urutan * 50),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) => Align(
+          alignment: Alignment.bottomCenter,
+          child: FractionallySizedBox(
+            heightFactor: v.clamp(0.0, 1.0),
+            widthFactor: 1,
+            child: Container(
+              decoration: BoxDecoration(
+                color: warna,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(6),
+                  bottom: Radius.circular(2),
+                ),
               ),
             ),
           ),
@@ -426,27 +525,37 @@ class _GrafikBulananState extends State<GrafikBulanan> {
     );
   }
 
-  Widget _kotak(String judul, String nilai, Color latar, Color teks) {
+  Widget _kotak(
+    String judul,
+    int nilai,
+    String tanda,
+    Color warna, {
+    bool besar = false,
+  }) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: latar,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(judul, style: TextStyle(color: teks, fontSize: 12)),
-          const SizedBox(height: 2),
           Text(
-            nilai,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            judul,
+            style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+          ),
+          const SizedBox(height: 2),
+          AngkaBerjalan(
+            nilai: nilai,
+            format: (v) => '$tanda${angkaRibuan(v)}',
             style: TextStyle(
-              color: teks,
-              fontWeight: FontWeight.w800,
-              fontSize: 17,
+              fontFamily: hurufAngka,
+              color: warna,
+              fontWeight: FontWeight.w700,
+              fontSize: besar ? 22 : 16,
             ),
           ),
         ],
@@ -458,22 +567,20 @@ class _GrafikBulananState extends State<GrafikBulanan> {
     final cs = Theme.of(context).colorScheme;
     final bagian = totalKeluar == 0 ? 0.0 : k.total / totalKeluar;
     final persen = (bagian * 100).round();
+    final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         children: [
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: cs.secondaryContainer,
-              borderRadius: BorderRadius.circular(14),
+              shape: BoxShape.circle,
+              border: Border.all(color: cs.outline.withValues(alpha: 0.6)),
             ),
-            child: Icon(
-              k.ikon,
-              color: cs.onSecondaryContainer,
-            ),
+            child: Icon(k.ikon, size: 20, color: warnaKeluarDari(context)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -487,28 +594,42 @@ class _GrafikBulananState extends State<GrafikBulanan> {
                         k.nama,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     Text(
-                      rupiah(k.total),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      angkaRibuan(k.total),
+                      style: const TextStyle(
+                        fontFamily: hurufAngka,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: bagian,
-                    minHeight: 8,
-                    backgroundColor: cs.surfaceContainerHigh,
-                    color: cs.primary,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: bagian),
+                    duration: kurangi
+                        ? Duration.zero
+                        : const Duration(milliseconds: 700),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, v, _) => LinearProgressIndicator(
+                      value: v,
+                      minHeight: 8,
+                      backgroundColor: cs.surfaceContainerHighest,
+                      color: cs.primary,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$persen%  •  ${k.kali} transaksi',
+                  '$persen%  ·  ${k.kali} transaksi',
                   style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
                 ),
               ],

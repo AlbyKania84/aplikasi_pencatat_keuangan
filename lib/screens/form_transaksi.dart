@@ -7,6 +7,8 @@ import '../data/database.dart';
 import '../data/ikon_data.dart';
 import '../utils/format.dart';
 import '../utils/ikon.dart';
+import '../utils/tema.dart';
+import '../widgets/animasi.dart';
 
 /// Satu form untuk tambah dan ubah transaksi.
 /// idTransaksi == null -> mode tambah
@@ -595,27 +597,40 @@ class _FormTransaksiState extends State<FormTransaksi> {
     required Color latar,
     required Color teks,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    final cs = Theme.of(context).colorScheme;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: latar,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: teks.withValues(alpha: 0.35)),
       ),
       child: Column(
         children: [
           Row(
             children: [
               Text(
-                transfer ? 'Nominal transfer' : 'Total',
-                style: TextStyle(color: teks),
+                transfer ? 'NOMINAL TRANSFER' : 'TOTAL',
+                style: TextStyle(
+                  color: cs.onSurfaceVariant,
+                  fontSize: 12,
+                  letterSpacing: 1.4,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const Spacer(),
-              Text(
-                rupiah(_total),
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: teks,
+              Flexible(
+                child: AngkaBerjalan(
+                  nilai: _total,
+                  format: (v) => 'Rp${angkaRibuan(v)}',
+                  style: TextStyle(
+                    fontFamily: hurufAngka,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: teks,
+                  ),
                 ),
               ),
             ],
@@ -626,12 +641,16 @@ class _FormTransaksiState extends State<FormTransaksi> {
               children: [
                 Text(
                   'Keluar dari kartu asal (+ admin)',
-                  style: TextStyle(color: teks, fontSize: 12.5),
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
                 ),
                 const Spacer(),
                 Text(
-                  rupiah(_total + _biayaAdmin),
-                  style: TextStyle(color: teks, fontWeight: FontWeight.w700),
+                  'Rp${angkaRibuan(_total + _biayaAdmin)}',
+                  style: TextStyle(
+                    fontFamily: hurufAngka,
+                    color: teks,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -648,12 +667,10 @@ class _FormTransaksiState extends State<FormTransaksi> {
     final transfer = _tipe == 'transfer';
 
     // Warna kotak total sesuai tipe
-    final Color latarTotal = transfer
-        ? cs.tertiaryContainer
-        : (keluar ? cs.errorContainer : cs.primaryContainer);
     final Color teksTotal = transfer
-        ? cs.onTertiaryContainer
-        : (keluar ? cs.onErrorContainer : cs.onPrimaryContainer);
+        ? cs.tertiary
+        : (keluar ? warnaKeluarDari(context) : cs.primary);
+    final Color latarTotal = teksTotal.withValues(alpha: 0.10);
 
     final dompet = _cariDompet(_dompetId);
     final tujuan = _cariDompet(_dompetTujuanId);
@@ -792,8 +809,8 @@ class _FormTransaksiState extends State<FormTransaksi> {
                               Container(
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
-                                  color: cs.surfaceContainerHigh,
                                   borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: cs.outlineVariant),
                                 ),
                                 child: const Text(
                                   'Transfer butuh minimal dua kartu. '
@@ -946,12 +963,20 @@ class _FormTransaksiState extends State<FormTransaksi> {
                   // ------ TOMBOL SIMPAN (selalu terlihat di bawah) ------
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                    child: FilledButton.icon(
-                      onPressed: _simpan,
-                      icon: const Icon(Icons.check_rounded),
-                      label: const Text('Simpan'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(54),
+                    child: Tekan(
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          _simpan();
+                        },
+                        icon: const Icon(Icons.check_rounded),
+                        label: const Text('Simpan'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(56),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -985,8 +1010,10 @@ class _KolomPilihan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(4),
+    return Tekan(
+      skala: 0.97,
+      child: InkWell(
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: InputDecorator(
         decoration: InputDecoration(
@@ -1001,6 +1028,7 @@ class _KolomPilihan extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+      ),
       ),
     );
   }

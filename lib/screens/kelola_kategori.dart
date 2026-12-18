@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' hide Icon;
 import '../data/database.dart';
 import '../data/ikon_data.dart';
 import '../utils/ikon.dart';
+import '../widgets/animasi.dart';
 
 /// Layar untuk menambah, mengubah (nama + ikon), dan menghapus kategori.
 class KelolaKategori extends StatefulWidget {
@@ -280,15 +281,14 @@ class _KelolaKategoriState extends State<KelolaKategori> {
                 final k = _daftar[i - 1];
                 final n = _jumlah[k.id] ?? 0;
 
-                return Card(
-                  elevation: 0,
-                  color: cs.surfaceContainerLow,
+                return MunculBertahap(
+                  key: ValueKey('kat-${k.id}'),
+                  urutan: i,
+                  child: Tekan(
+                  child: Card(
                   clipBehavior: Clip.antiAlias,
                   margin:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: InkWell(
                     onTap: () => _ubah(k),
                     child: Padding(
@@ -299,15 +299,18 @@ class _KelolaKategoriState extends State<KelolaKategori> {
                       child: Row(
                         children: [
                           Container(
-                            width: 48,
-                            height: 48,
+                            width: 46,
+                            height: 46,
                             decoration: BoxDecoration(
-                              color: cs.secondaryContainer,
-                              borderRadius: BorderRadius.circular(16),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: cs.outline.withValues(alpha: 0.6),
+                              ),
                             ),
                             child: Icon(
                               ikonKategoriDari(k.ikon),
-                              color: cs.onSecondaryContainer,
+                              size: 20,
+                              color: cs.primary,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -347,6 +350,8 @@ class _KelolaKategoriState extends State<KelolaKategori> {
                         ],
                       ),
                     ),
+                  ),
+                  ),
                   ),
                 );
               },
