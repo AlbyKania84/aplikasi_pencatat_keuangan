@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -223,9 +222,10 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
       final selisih = hariIni.difference(tgl).inDays;
       if (selisih >= 0 && selisih < 7) perHari[6 - selisih] += pengeluaranDari(t);
     }
-    final tanggal7Hari = List<DateTime>.generate(
+    final labelHari = List<String>.generate(
       7,
-      (i) => hariIni.subtract(Duration(days: 6 - i)),
+      (i) => DateFormat('E', 'id_ID')
+          .format(hariIni.subtract(Duration(days: 6 - i))),
     );
 
     // Susun daftar: sisipkan judul tanggal di antara transaksi
@@ -366,7 +366,7 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
               // key berganti saat kartu berganti -> batang tumbuh ulang
               key: ValueKey('grafik-$terpilih'),
               nilai: perHari,
-              tanggal: tanggal7Hari,
+              label: labelHari,
             ),
           ),
         ),
@@ -659,57 +659,29 @@ class _KotakRingkasan extends StatelessWidget {
   }
 }
 
-/// Grafik batang kecil pengeluaran 7 hari terakhir.
-///  - Ketuk sebuah batang untuk memilih harinya: nominalnya muncul di atas
-///    batang, dan judul grafik menampilkan nominal lengkap hari itu.
-///  - Ketuk batang yang sama lagi untuk kembali melihat total 7 hari.
-///  - Bawaan: hari ini terpilih. Batang tumbuh dari bawah saat tampil.
-class _Grafik7Hari extends StatefulWidget {
-  const _Grafik7Hari({super.key, required this.nilai, required this.tanggal});
+/// Grafik batang kecil pengeluaran 7 hari terakhir. Batang hari ini memakai
+/// warna aksen; batang tumbuh dari bawah saat tampil.
+class _Grafik7Hari extends StatelessWidget {
+  const _Grafik7Hari({super.key, required this.nilai, required this.label});
 
   final List<int> nilai;
-  final List<DateTime> tanggal;
+  final List<String> label;
 
-  @override
-  State<_Grafik7Hari> createState() => _Grafik7HariState();
-}
-
-class _Grafik7HariState extends State<_Grafik7Hari> {
-  int? _pilih = 6; // indeks 6 = hari ini
-
-  /// 154000 -> "154rb", 1250000 -> "1,25jt"
   String _ringkas(int v) {
     if (v >= 1000000) {
-      var t = (v / 1000000).toStringAsFixed(2);
-      t = t.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
-      return '${t.replaceAll('.', ',')}jt';
+      return 'Rp${(v / 1000000).toStringAsFixed(2).replaceAll('.', ',')} jt';
     }
-    if (v >= 1000) return '${(v / 1000).round()}rb';
-    return '$v';
-  }
-
-  void _ketuk(int i) {
-    HapticFeedback.selectionClick();
-    setState(() => _pilih = _pilih == i ? null : i);
+    if (v >= 1000) return 'Rp${(v / 1000).round()} rb';
+    return 'Rp$v';
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final nilai = widget.nilai;
     final total = nilai.fold<int>(0, (a, b) => a + b);
     final maks = nilai.fold<int>(0, (a, b) => b > a ? b : a);
     const tinggiMaks = 56.0;
-    const tinggiLabel = 22.0;
-    final pilih = _pilih;
-
-    final judulKiri = pilih == null
-        ? 'Pengeluaran 7 hari'
-        : (pilih == 6
-            ? 'Hari ini'
-            : DateFormat('EEEE, d MMM', 'id_ID').format(widget.tanggal[pilih]));
-    final judulKanan = 'Rp${angkaRibuan(pilih == null ? total : nilai[pilih])}';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -719,173 +691,75 @@ class _Grafik7HariState extends State<_Grafik7Hari> {
       ),
       child: Column(
         children: [
-          // Judul berganti halus saat hari dipilih
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            transitionBuilder: (child, anim) => FadeTransition(
-              opacity: anim,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.4),
-                  end: Offset.zero,
-                ).animate(anim),
-                child: child,
+          Row(
+            children: [
+              Text(
+                'Pengeluaran 7 hari',
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
               ),
-            ),
-            child: Row(
-              key: ValueKey('judul-$pilih'),
-              children: [
-                Expanded(
-                  child: Text(
-                    judulKiri,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                  ),
+              const Spacer(),
+              Text(
+                _ringkas(total),
+                style: TextStyle(
+                  fontFamily: hurufAngka,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurface,
                 ),
-                Text(
-                  judulKanan,
-                  style: TextStyle(
-                    fontFamily: hurufAngka,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: pilih == null ? cs.onSurface : cs.primary,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           SizedBox(
-            height: tinggiLabel + tinggiMaks + 22,
+            height: tinggiMaks + 18,
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (var i = 0; i < 7; i++)
+                for (var i = 0; i < 7; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
                   Expanded(
-                    child: _kolom(
-                      i: i,
-                      dipilih: pilih == i,
-                      tinggiBatang: maks == 0
-                          ? 4
-                          : (nilai[i] / maks * tinggiMaks)
-                              .clamp(4.0, tinggiMaks),
-                      tinggiLabel: tinggiLabel,
-                      kurangi: kurangi,
-                      cs: cs,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(
+                            begin: 0,
+                            end: maks == 0
+                                ? 4
+                                : (nilai[i] / maks * tinggiMaks)
+                                    .clamp(4.0, tinggiMaks),
+                          ),
+                          duration: kurangi
+                              ? Duration.zero
+                              : Duration(milliseconds: 500 + i * 60),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, h, _) => Container(
+                            height: h < 0 ? 0 : h,
+                            decoration: BoxDecoration(
+                              color: i == 6
+                                  ? cs.primary
+                                  : cs.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          label[i],
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: i == 6 ? cs.onSurface : cs.onSurfaceVariant,
+                            fontWeight: i == 6 ? FontWeight.w700 : FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                ],
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _kolom({
-    required int i,
-    required bool dipilih,
-    required double tinggiBatang,
-    required double tinggiLabel,
-    required bool kurangi,
-    required ColorScheme cs,
-  }) {
-    final durasi = kurangi ? Duration.zero : const Duration(milliseconds: 220);
-    // Gelembung nominal di kolom paling kiri/kanan dirapatkan ke dalam
-    // supaya tidak keluar dari kotak grafik.
-    final rata = i == 0
-        ? Alignment.bottomLeft
-        : (i == 6 ? Alignment.bottomRight : Alignment.bottomCenter);
-    final hari = DateFormat('E', 'id_ID').format(widget.tanggal[i]);
-
-    return Semantics(
-      button: true,
-      selected: dipilih,
-      label: '$hari, pengeluaran Rp${angkaRibuan(widget.nilai[i])}',
-      child: Tekan(
-        skala: 0.9,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _ketuk(i),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                // ---- Nominal di atas batang ----
-                SizedBox(
-                  height: tinggiLabel,
-                  child: OverflowBox(
-                    maxWidth: 90,
-                    alignment: rata,
-                    child: AnimatedOpacity(
-                      opacity: dipilih ? 1 : 0,
-                      duration: durasi,
-                      child: AnimatedSlide(
-                        offset: dipilih ? Offset.zero : const Offset(0, 0.4),
-                        duration: durasi,
-                        curve: Curves.easeOutBack,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: cs.primary,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            _ringkas(widget.nilai[i]),
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontFamily: hurufAngka,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: cs.onPrimary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                // ---- Batang ----
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: tinggiBatang),
-                  duration: kurangi
-                      ? Duration.zero
-                      : Duration(milliseconds: 500 + i * 60),
-                  curve: Curves.easeOutCubic,
-                  // Tinggi mengikuti animasi tumbuh; warnanya berganti halus
-                  // saat batang dipilih
-                  builder: (context, h, _) => SizedBox(
-                    height: h < 0 ? 0 : h,
-                    width: double.infinity,
-                    child: AnimatedContainer(
-                      duration: durasi,
-                      decoration: BoxDecoration(
-                        color:
-                            dipilih ? cs.primary : cs.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  hari,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: dipilih ? cs.onSurface : cs.onSurfaceVariant,
-                    fontWeight: dipilih ? FontWeight.w700 : FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
