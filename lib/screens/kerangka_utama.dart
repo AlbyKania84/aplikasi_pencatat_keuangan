@@ -90,12 +90,19 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
     );
   }
 
+  /// Menu "..." : kapsul-kapsul terpisah yang meluncur masuk dari kanan
+  /// satu per satu (yang paling dekat tombol Menu duluan), di atas latar
+  /// yang meredup. Ketuk di luar kapsul atau tombol kembali untuk menutup.
   void _bukaMenu() {
     HapticFeedback.selectionClick();
-    showModalBottomSheet<void>(
+    final gelap = Theme.of(context).brightness == Brightness.dark;
+    showGeneralDialog<void>(
       context: context,
-      showDragHandle: true,
-      builder: (ctx) {
+      barrierDismissible: true,
+      barrierLabel: 'Tutup menu',
+      barrierColor: Colors.black.withValues(alpha: gelap ? 0.6 : 0.32),
+      transitionDuration: const Duration(milliseconds: 480),
+      pageBuilder: (ctx, animasi, _) {
         void buka(Widget halaman) {
           Navigator.pop(ctx);
           Navigator.push(
@@ -104,56 +111,51 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
           );
         }
 
-        // Isi menu muncul bertahap dari bawah
-        var n = 0;
-        Widget baris(Widget w) => MunculBertahap(urutan: n++, child: w);
+        void jalankan(VoidCallback aksi) {
+          Navigator.pop(ctx);
+          aksi();
+        }
 
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              baris(ListTile(
-                leading: const Icon(Icons.palette_rounded),
-                title: const Text('Tampilan & tema'),
-                onTap: () => buka(const PengaturanTema()),
-              )),
-              baris(ListTile(
-                leading: const Icon(Icons.category_rounded),
-                title: const Text('Kelola kategori'),
-                onTap: () => buka(const KelolaKategori()),
-              )),
-              baris(ListTile(
-                leading: const Icon(Icons.backup_rounded),
-                title: const Text('Cadangkan & pulihkan'),
-                onTap: () => buka(const BackupRestore()),
-              )),
-              baris(ListTile(
-                leading: const Icon(Icons.menu_book_rounded),
-                title: const Text('Petunjuk penggunaan'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  tampilkanPetunjuk(context);
-                },
-              )),
-              const Divider(height: 8),
-              baris(ListTile(
-                leading: const Icon(Icons.favorite_rounded),
-                title: const Text('Dukung / donasi'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  tampilkanDukungan(context);
-                },
-              )),
-              baris(ListTile(
-                leading: const Icon(Icons.info_rounded),
-                title: const Text('Tentang aplikasi'),
-                onTap: () => buka(const TentangAplikasi()),
-              )),
-              const SizedBox(height: 8),
-            ],
-          ),
+        return _MenuKapsul(
+          animasi: animasi,
+          onTutup: () => Navigator.pop(ctx),
+          item: [
+            _ItemKapsul(
+              ikon: Icons.palette_rounded,
+              label: 'Tampilan & tema',
+              onTap: () => buka(const PengaturanTema()),
+            ),
+            _ItemKapsul(
+              ikon: Icons.category_rounded,
+              label: 'Kelola kategori',
+              onTap: () => buka(const KelolaKategori()),
+            ),
+            _ItemKapsul(
+              ikon: Icons.backup_rounded,
+              label: 'Cadangkan & pulihkan',
+              onTap: () => buka(const BackupRestore()),
+            ),
+            _ItemKapsul(
+              ikon: Icons.menu_book_rounded,
+              label: 'Petunjuk penggunaan',
+              onTap: () => jalankan(() => tampilkanPetunjuk(context)),
+            ),
+            _ItemKapsul(
+              ikon: Icons.favorite_rounded,
+              label: 'Dukung / donasi',
+              jedaAtas: true,
+              onTap: () => jalankan(() => tampilkanDukungan(context)),
+            ),
+            _ItemKapsul(
+              ikon: Icons.info_rounded,
+              label: 'Tentang aplikasi',
+              onTap: () => buka(const TentangAplikasi()),
+            ),
+          ],
         );
       },
+      // Animasi diatur per kapsul di _MenuKapsul
+      transitionBuilder: (_, _, _, child) => child,
     );
   }
 
@@ -481,3 +483,199 @@ class _ItemNav extends StatelessWidget {
     );
   }
 }
+
+// ------------------------------------------------------------
+// MENU KAPSUL
+// ------------------------------------------------------------
+
+class _ItemKapsul {
+  const _ItemKapsul({
+    required this.ikon,
+    required this.label,
+    required this.onTap,
+    this.jedaAtas = false,
+  });
+
+  final IconData ikon;
+  final String label;
+  final VoidCallback onTap;
+
+  /// Beri jarak lebih lebar di atas kapsul ini (pemisah kelompok).
+  final bool jedaAtas;
+}
+
+/// Tumpukan kapsul menu di pojok kanan bawah, tepat di atas menu bar.
+/// Tiap kapsul meluncur dari luar layar sebelah kanan sambil memudar masuk,
+/// bergantian dari bawah ke atas. Saat ditutup, gerakannya dibalik.
+class _MenuKapsul extends StatelessWidget {
+  const _MenuKapsul({
+    required this.animasi,
+    required this.item,
+    required this.onTutup,
+  });
+
+  final Animation<double> animasi;
+  final List<_ItemKapsul> item;
+  final VoidCallback onTutup;
+
+  @override
+  Widget build(BuildContext context) {
+    final bawah = MediaQuery.paddingOf(context).bottom;
+    final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final n = item.length + 1; // + tombol tutup
+
+    // Urutan animasi: 0 = paling bawah (paling dekat tombol Menu).
+    Widget animasikan(Widget anak, int urutan) {
+      if (kurangi) return FadeTransition(opacity: animasi, child: anak);
+      const geser = 0.07; // jeda antar kapsul (bagian dari total durasi)
+      final mulai = (urutan * geser).clamp(0.0, 1.0);
+      final selesai = (mulai + 1 - (n - 1) * geser).clamp(mulai + 0.05, 1.0);
+      final kurva = CurvedAnimation(
+        parent: animasi,
+        curve: Interval(mulai, selesai, curve: Curves.easeOutCubic),
+        reverseCurve: Interval(mulai, selesai, curve: Curves.easeInCubic),
+      );
+      return FadeTransition(
+        opacity: kurva,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(1.3, 0),
+            end: Offset.zero,
+          ).animate(kurva),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.92, end: 1).animate(kurva),
+            alignment: Alignment.centerRight,
+            child: anak,
+          ),
+        ),
+      );
+    }
+
+    final anak = <Widget>[];
+    for (var i = 0; i < item.length; i++) {
+      final it = item[i];
+      if (i > 0) anak.add(SizedBox(height: it.jedaAtas ? 18 : 10));
+      anak.add(animasikan(_Kapsul(item: it), n - 1 - i));
+    }
+    anak.add(const SizedBox(height: 14));
+    anak.add(animasikan(_TombolTutup(onTap: onTutup), 0));
+
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          24,
+          16,
+          _NavBawah.jarakBawah + bawah + 6,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: anak,
+        ),
+      ),
+    );
+  }
+}
+
+/// Satu kapsul menu: ikon dalam lingkaran kecil + nama menu.
+class _Kapsul extends StatelessWidget {
+  const _Kapsul({required this.item});
+  final _ItemKapsul item;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final gelap = Theme.of(context).brightness == Brightness.dark;
+    final latar = gelap ? const Color(0xFF141414) : cs.surfaceContainerHigh;
+    final garis = gelap ? const Color(0xFF2A2A2A) : cs.outlineVariant;
+
+    return Tekan(
+      skala: 0.94,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: gelap ? 0.5 : 0.12),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Material(
+          color: latar,
+          shape: StadiumBorder(side: BorderSide(color: garis)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              item.onTap();
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: cs.primary.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(item.ikon, size: 20, color: cs.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    item.label,
+                    style: TextStyle(
+                      fontFamily: _hurufMenu(context),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol bulat "X" di paling bawah, sejajar kanan dengan kapsul.
+class _TombolTutup extends StatelessWidget {
+  const _TombolTutup({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Tekan(
+      skala: 0.88,
+      child: Material(
+        color: cs.primary,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 52,
+            height: 52,
+            child: Tooltip(
+              message: 'Tutup menu',
+              child: Icon(Icons.close_rounded, size: 26, color: cs.onPrimary),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String? _hurufMenu(BuildContext context) =>
+    Theme.of(context).textTheme.bodyMedium?.fontFamily;
