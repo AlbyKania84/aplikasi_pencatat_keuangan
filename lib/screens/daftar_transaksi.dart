@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart' hide Icon;
@@ -37,8 +36,8 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
   // Stream dibuat sekali di sini supaya tidak berkedip saat layar digambar ulang
   final Stream<List<DompetItem>> _streamDompet = database.pantauDompet();
   final Stream<Map<int, Uint8List>> _streamFoto = database.pantauFotoDompet();
-  final Stream<List<BarisTransaksi>> _streamTransaksi =
-      database.pantauTransaksi();
+  final Stream<List<BarisTransaksi>> _streamTransaksi = database
+      .pantauTransaksi();
 
   void _bukaFormTransaksi({int? id, int? dompetAwal}) {
     Navigator.push(
@@ -92,9 +91,11 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
       return;
     }
     final jumlah = semua
-        .where((b) =>
-            b.transaksi.dompetId == d.id ||
-            b.transaksi.dompetTujuanId == d.id)
+        .where(
+          (b) =>
+              b.transaksi.dompetId == d.id ||
+              b.transaksi.dompetTujuanId == d.id,
+        )
         .length;
 
     final ya = await showDialog<bool>(
@@ -107,9 +108,9 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
             jumlah == 0
                 ? 'Kartu ini belum punya transaksi.'
                 : '$jumlah transaksi di kartu ini (termasuk transfer dari/ke '
-                    'kartu ini) akan ikut terhapus permanen '
-                    'dan tidak bisa dikembalikan. Kalau perlu arsipnya, '
-                    'export ke Excel dulu.',
+                      'kartu ini) akan ikut terhapus permanen '
+                      'dan tidak bisa dikembalikan. Kalau perlu arsipnya, '
+                      'export ke Excel dulu.',
           ),
           actions: [
             TextButton(
@@ -188,10 +189,12 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
     final tampil = terpilih == null
         ? semua
         : semua
-            .where((b) =>
-                b.transaksi.dompetId == terpilih ||
-                b.transaksi.dompetTujuanId == terpilih)
-            .toList();
+              .where(
+                (b) =>
+                    b.transaksi.dompetId == terpilih ||
+                    b.transaksi.dompetTujuanId == terpilih,
+              )
+              .toList();
 
     // Pengeluaran yang dihitung: tipe keluar + biaya admin transfer di
     // kartu asal (nominal transfer hanya pindah saldo, bukan pengeluaran).
@@ -220,12 +223,12 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
       final t = b.transaksi;
       final tgl = DateTime(t.tanggal.year, t.tanggal.month, t.tanggal.day);
       final selisih = hariIni.difference(tgl).inDays;
-      if (selisih >= 0 && selisih < 7) perHari[6 - selisih] += pengeluaranDari(t);
+      if (selisih >= 0 && selisih < 7)
+        perHari[6 - selisih] += pengeluaranDari(t);
     }
-    final labelHari = List<String>.generate(
+    final tanggal7Hari = List<DateTime>.generate(
       7,
-      (i) => DateFormat('E', 'id_ID')
-          .format(hariIni.subtract(Duration(days: 6 - i))),
+      (i) => hariIni.subtract(Duration(days: 6 - i)),
     );
 
     // Susun daftar: sisipkan judul tanggal di antara transaksi
@@ -292,7 +295,10 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
                     if (nama.isEmpty) return const SizedBox.shrink();
                     return Text(
                       'Halo, $nama',
-                      style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: cs.onSurfaceVariant,
+                      ),
                     );
                   },
                 ),
@@ -366,7 +372,7 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
               // key berganti saat kartu berganti -> batang tumbuh ulang
               key: ValueKey('grafik-$terpilih'),
               nilai: perHari,
-              label: labelHari,
+              tanggal: tanggal7Hari,
             ),
           ),
         ),
@@ -410,8 +416,10 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
             child: MunculBertahap(
               key: ValueKey('kosong-$terpilih'),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 48, horizontal: 32),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 48,
+                  horizontal: 32,
+                ),
                 child: Column(
                   children: [
                     Icon(
@@ -467,8 +475,8 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
     final teks = selisih == 0
         ? 'HARI INI'
         : selisih == 1
-            ? 'KEMARIN'
-            : tanggalPanjang(tgl).toUpperCase();
+        ? 'KEMARIN'
+        : tanggalPanjang(tgl).toUpperCase();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
       child: Text(
@@ -526,77 +534,79 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
     // Ketuk = ubah, tekan lama = hapus. (Geser kiri/kanan dipakai untuk
     // pindah halaman, jadi tidak dipakai untuk menghapus.)
     return Tekan(
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => _bukaFormTransaksi(id: t.id),
-            onLongPress: () {
-              HapticFeedback.mediumImpact();
-              _konfirmasiHapus(t);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: cs.outline.withValues(alpha: 0.6)),
-                    ),
-                    child: Icon(
-                      transfer
-                          ? Icons.swap_horiz_rounded
-                          : ikonKategoriDari(b.kategori?.ikon ?? 5),
-                      color: warnaJumlah,
-                      size: 20,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => _bukaFormTransaksi(id: t.id),
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            _konfirmasiHapus(t);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: cs.outline.withValues(alpha: 0.6),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // NAMA BARANG tampil paling depan
-                        Text(
-                          t.namaBarang,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
+                  child: Icon(
+                    transfer
+                        ? Icons.swap_horiz_rounded
+                        : ikonKategoriDari(b.kategori?.ikon ?? 5),
+                    color: warnaJumlah,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // NAMA BARANG tampil paling depan
+                      Text(
+                        t.namaBarang,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                         ),
-                        const SizedBox(height: 1),
-                        Text(
-                          baris2,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: cs.onSurfaceVariant,
-                            fontSize: 12.5,
-                          ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        baris2,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: cs.onSurfaceVariant,
+                          fontSize: 12.5,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    teksJumlah,
-                    style: TextStyle(
-                      fontFamily: hurufAngka,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: warnaJumlah,
-                    ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  teksJumlah,
+                  style: TextStyle(
+                    fontFamily: hurufAngka,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: warnaJumlah,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
     );
   }
 }
@@ -659,29 +669,60 @@ class _KotakRingkasan extends StatelessWidget {
   }
 }
 
-/// Grafik batang kecil pengeluaran 7 hari terakhir. Batang hari ini memakai
-/// warna aksen; batang tumbuh dari bawah saat tampil.
-class _Grafik7Hari extends StatelessWidget {
-  const _Grafik7Hari({super.key, required this.nilai, required this.label});
+/// Grafik batang kecil pengeluaran 7 hari terakhir.
+///  - Ketuk sebuah batang untuk memilih harinya: nominalnya muncul di atas
+///    batang, dan judul grafik menampilkan nominal lengkap hari itu.
+///  - Ketuk batang yang sama lagi untuk kembali melihat total 7 hari.
+///  - Bawaan: hari ini terpilih. Batang tumbuh dari bawah saat tampil.
+class _Grafik7Hari extends StatefulWidget {
+  const _Grafik7Hari({super.key, required this.nilai, required this.tanggal});
 
   final List<int> nilai;
-  final List<String> label;
+  final List<DateTime> tanggal;
 
+  @override
+  State<_Grafik7Hari> createState() => _Grafik7HariState();
+}
+
+class _Grafik7HariState extends State<_Grafik7Hari> {
+  int? _pilih = 6; // indeks 6 = hari ini
+
+  /// 154000 -> "154rb", 1250000 -> "1,25jt"
   String _ringkas(int v) {
     if (v >= 1000000) {
-      return 'Rp${(v / 1000000).toStringAsFixed(2).replaceAll('.', ',')} jt';
+      var t = (v / 1000000).toStringAsFixed(2);
+      t = t.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+      return '${t.replaceAll('.', ',')}jt';
     }
-    if (v >= 1000) return 'Rp${(v / 1000).round()} rb';
-    return 'Rp$v';
+    if (v >= 1000) return '${(v / 1000).round()}rb';
+    return '$v';
+  }
+
+  void _ketuk(int i) {
+    HapticFeedback.selectionClick();
+    setState(() => _pilih = _pilih == i ? null : i);
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final nilai = widget.nilai;
     final total = nilai.fold<int>(0, (a, b) => a + b);
     final maks = nilai.fold<int>(0, (a, b) => b > a ? b : a);
     const tinggiMaks = 56.0;
+    const tinggiLabel = 22.0;
+    final pilih = _pilih;
+
+    final judulKiri = pilih == null
+        ? 'Pengeluaran 7 hari'
+        : (pilih == 6
+              ? 'Hari ini'
+              : DateFormat(
+                  'EEEE, d MMM',
+                  'id_ID',
+                ).format(widget.tanggal[pilih]));
+    final judulKanan = 'Rp${angkaRibuan(pilih == null ? total : nilai[pilih])}';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -691,75 +732,176 @@ class _Grafik7Hari extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Text(
-                'Pengeluaran 7 hari',
-                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+          // Judul berganti halus saat hari dipilih
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.4),
+                  end: Offset.zero,
+                ).animate(anim),
+                child: child,
               ),
-              const Spacer(),
-              Text(
-                _ringkas(total),
-                style: TextStyle(
-                  fontFamily: hurufAngka,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: cs.onSurface,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: tinggiMaks + 18,
+            ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              key: ValueKey('judul-$pilih'),
               children: [
-                for (var i = 0; i < 7; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    judulKiri,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ),
+                Text(
+                  judulKanan,
+                  style: TextStyle(
+                    fontFamily: hurufAngka,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: pilih == null ? cs.onSurface : cs.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: tinggiLabel + tinggiMaks + 22,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < 7; i++)
                   Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TweenAnimationBuilder<double>(
-                          tween: Tween(
-                            begin: 0,
-                            end: maks == 0
-                                ? 4
-                                : (nilai[i] / maks * tinggiMaks)
-                                    .clamp(4.0, tinggiMaks),
-                          ),
-                          duration: kurangi
-                              ? Duration.zero
-                              : Duration(milliseconds: 500 + i * 60),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, h, _) => Container(
-                            height: h < 0 ? 0 : h,
-                            decoration: BoxDecoration(
-                              color: i == 6
-                                  ? cs.primary
-                                  : cs.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(6),
+                    child: _kolom(
+                      i: i,
+                      dipilih: pilih == i,
+                      tinggiBatang: maks == 0
+                          ? 4
+                          : (nilai[i] / maks * tinggiMaks).clamp(
+                              4.0,
+                              tinggiMaks,
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          label[i],
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: i == 6 ? cs.onSurface : cs.onSurfaceVariant,
-                            fontWeight: i == 6 ? FontWeight.w700 : FontWeight.w400,
-                          ),
-                        ),
-                      ],
+                      tinggiLabel: tinggiLabel,
+                      kurangi: kurangi,
+                      cs: cs,
                     ),
                   ),
-                ],
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _kolom({
+    required int i,
+    required bool dipilih,
+    required double tinggiBatang,
+    required double tinggiLabel,
+    required bool kurangi,
+    required ColorScheme cs,
+  }) {
+    final durasi = kurangi ? Duration.zero : const Duration(milliseconds: 220);
+    // Gelembung nominal di kolom paling kiri/kanan dirapatkan ke dalam
+    // supaya tidak keluar dari kotak grafik.
+    final rata = i == 0
+        ? Alignment.bottomLeft
+        : (i == 6 ? Alignment.bottomRight : Alignment.bottomCenter);
+    final hari = DateFormat('E', 'id_ID').format(widget.tanggal[i]);
+
+    return Semantics(
+      button: true,
+      selected: dipilih,
+      label: '$hari, pengeluaran Rp${angkaRibuan(widget.nilai[i])}',
+      child: Tekan(
+        skala: 0.9,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _ketuk(i),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                // ---- Nominal di atas batang ----
+                SizedBox(
+                  height: tinggiLabel,
+                  child: OverflowBox(
+                    maxWidth: 90,
+                    alignment: rata,
+                    child: AnimatedOpacity(
+                      opacity: dipilih ? 1 : 0,
+                      duration: durasi,
+                      child: AnimatedSlide(
+                        offset: dipilih ? Offset.zero : const Offset(0, 0.4),
+                        duration: durasi,
+                        curve: Curves.easeOutBack,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cs.primary,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            _ringkas(widget.nilai[i]),
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: hurufAngka,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: cs.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // ---- Batang ----
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: tinggiBatang),
+                  duration: kurangi
+                      ? Duration.zero
+                      : Duration(milliseconds: 500 + i * 60),
+                  curve: Curves.easeOutCubic,
+                  // Tinggi mengikuti animasi tumbuh; warnanya berganti halus
+                  // saat batang dipilih
+                  builder: (context, h, _) => SizedBox(
+                    height: h < 0 ? 0 : h,
+                    width: double.infinity,
+                    child: AnimatedContainer(
+                      duration: durasi,
+                      decoration: BoxDecoration(
+                        color: dipilih
+                            ? cs.primary
+                            : cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  hari,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: dipilih ? cs.onSurface : cs.onSurfaceVariant,
+                    fontWeight: dipilih ? FontWeight.w700 : FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
