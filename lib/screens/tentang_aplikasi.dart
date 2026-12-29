@@ -10,7 +10,7 @@ const String namaPembuat = 'Aktype Studio';
 const String deskripsiAplikasi =
     'Aplikasi pencatat pemasukan dan pengeluaran kas yang gratis dan '
     'open source. Data tersimpan di perangkat Anda, bisa diekspor ke '
-    'Excel, dan bisa dicadangkan kapan saja.';
+    'spreadsheet, dan bisa dicadangkan kapan saja.';
 const String urlGithub = 'https://github.com/AlbyKania84/aplikasi_pencatat_keuangan';
 const String emailKontak = 'doniiskha84@gmail.com';
 const String lisensi = 'MIT';

@@ -166,7 +166,7 @@ class _BackupRestoreState extends State<BackupRestore> {
         builder: (ctx) => AlertDialog(
           title: const Text('Pulihkan data?'),
           content: const Text(
-            'Semua data di aplikasi ini (dompet, transaksi, kategori) akan '
+            'Semua data di aplikasi ini (dompet, transaksi, kategori, hutang) akan '
             'DIGANTI dengan isi file cadangan. Salinan data saat ini disimpan '
             'otomatis di HP sebagai jaga-jaga.\n\n'
             'Setelah selesai, aplikasi akan ditutup dan perlu dibuka lagi.',

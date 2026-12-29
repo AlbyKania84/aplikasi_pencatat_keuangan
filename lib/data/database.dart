@@ -85,6 +85,31 @@ class Anggaran extends Table {
   IntColumn get batas => integer()();
 }
 
+// Hutang piutang (v7). Sengaja terpisah dari Transaksi: TIDAK mengubah saldo
+// dompet. Jumlah terbayar dan sisa dihitung dari tabel BayarHutang.
+@DataClassName('HutangItem')
+class Hutang extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  // 'hutang'  = saya meminjam ke orang lain
+  // 'piutang' = orang lain meminjam ke saya
+  TextColumn get jenis => text()();
+  // nama orang / pihak lawan
+  TextColumn get nama => text()();
+  IntColumn get jumlah => integer()();
+  DateTimeColumn get tanggal => dateTime()();
+  DateTimeColumn get jatuhTempo => dateTime().nullable()();
+  TextColumn get keterangan => text().withDefault(const Constant(''))();
+}
+
+// Satu baris = satu pembayaran / cicilan (v7)
+@DataClassName('BayarHutangItem')
+class BayarHutang extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get hutangId => integer().references(Hutang, #id)();
+  DateTimeColumn get tanggal => dateTime()();
+  IntColumn get jumlah => integer()();
+}
+
 // Kategori bawaan: (nama, nomor ikon di ikon_data.dart)
 const List<(String, int)> _kategoriBawaan = [
   ('ATK', 0),
@@ -160,18 +185,51 @@ int hitungSaldo(DompetItem d, List<BarisTransaksi> semua) {
   return saldo;
 }
 
+/// Satu catatan hutang/piutang beserta semua pembayarannya (terbaru dulu).
+class CatatanHutang {
+  CatatanHutang(this.hutang, this.bayar);
+
+  final HutangItem hutang;
+  final List<BayarHutangItem> bayar;
+
+  bool get piutang => hutang.jenis == 'piutang';
+  int get terbayar => bayar.fold(0, (a, b) => a + b.jumlah);
+  int get sisa => hutang.jumlah - terbayar;
+  bool get lunas => sisa <= 0;
+
+  /// Belum lunas dan hari jatuh temponya sudah lewat (hari-H belum dihitung).
+  bool lewatTempo(DateTime kini) {
+    final t = hutang.jatuhTempo;
+    if (t == null || lunas) return false;
+    return DateTime(t.year, t.month, t.day)
+        .isBefore(DateTime(kini.year, kini.month, kini.day));
+  }
+}
+
 // ---------------------------------------------------------------
 // DATABASE
 // ---------------------------------------------------------------
 
-@DriftDatabase(tables: [Kategori, Dompet, Transaksi, FotoDompet, Anggaran])
+@DriftDatabase(
+  tables: [
+    Kategori,
+    Dompet,
+    Transaksi,
+    FotoDompet,
+    Anggaran,
+    Hutang,
+    BayarHutang,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   // Nama file database diganti agar mulai dari database baru yang bersih
   // (data uji coba lama tidak terbawa, itu disengaja).
-  AppDatabase() : super(driftDatabase(name: 'catatan_keuangan'));
+  // [koneksi] hanya diisi saat pengujian.
+  AppDatabase([QueryExecutor? koneksi])
+      : super(koneksi ?? driftDatabase(name: 'catatan_keuangan'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -210,6 +268,11 @@ class AppDatabase extends _$AppDatabase {
       if (dari < 6) {
         // v6: tabel anggaran bulanan (tabel baru, data lama aman)
         await m.createTable(anggaran);
+      }
+      if (dari < 7) {
+        // v7: hutang piutang (dua tabel baru, data lama aman)
+        await m.createTable(hutang);
+        await m.createTable(bayarHutang);
       }
     },
     onCreate: (m) async {
@@ -527,6 +590,90 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> hapusTransaksi(int id) async {
     await (delete(transaksi)..where((t) => t.id.equals(id))).go();
+  }
+
+  // ----------------------- HUTANG PIUTANG -----------------------
+
+  /// Semua catatan hutang piutang, tanggal terbaru dulu.
+  Stream<List<CatatanHutang>> pantauHutang() {
+    final query =
+        select(hutang).join([
+          leftOuterJoin(bayarHutang, bayarHutang.hutangId.equalsExp(hutang.id)),
+        ])..orderBy([
+          OrderingTerm.desc(hutang.tanggal),
+          OrderingTerm.desc(hutang.id),
+          OrderingTerm.desc(bayarHutang.tanggal),
+          OrderingTerm.desc(bayarHutang.id),
+        ]);
+
+    return query.watch().map((rows) {
+      final hasil = <int, CatatanHutang>{};
+      for (final r in rows) {
+        final h = r.readTable(hutang);
+        final catatan = hasil.putIfAbsent(h.id, () => CatatanHutang(h, []));
+        final b = r.readTableOrNull(bayarHutang);
+        if (b != null) catatan.bayar.add(b);
+      }
+      return hasil.values.toList();
+    });
+  }
+
+  Future<int> _totalBayar(int hutangId) async {
+    final total = bayarHutang.jumlah.sum();
+    final q = selectOnly(bayarHutang)
+      ..addColumns([total])
+      ..where(bayarHutang.hutangId.equals(hutangId));
+    return (await q.map((r) => r.read(total)).getSingle()) ?? 0;
+  }
+
+  /// Menambah ([id] null) atau mengubah catatan.
+  /// Mengembalikan pesan error, atau null kalau berhasil.
+  Future<String?> simpanHutang(HutangCompanion data, {int? id}) {
+    return transaction(() async {
+      if (id == null) {
+        await into(hutang).insert(data);
+        return null;
+      }
+      if (data.jumlah.present && data.jumlah.value < await _totalBayar(id)) {
+        return 'Nominal tidak boleh lebih kecil dari yang sudah dibayar.';
+      }
+      await (update(hutang)..where((h) => h.id.equals(id))).write(data);
+      return null;
+    });
+  }
+
+  /// Menghapus catatan beserta semua pembayarannya.
+  Future<void> hapusHutang(int id) {
+    return transaction(() async {
+      await (delete(bayarHutang)..where((b) => b.hutangId.equals(id))).go();
+      await (delete(hutang)..where((h) => h.id.equals(id))).go();
+    });
+  }
+
+  /// Mencatat pembayaran / cicilan.
+  /// Mengembalikan pesan error, atau null kalau berhasil.
+  Future<String?> bayarkanHutang(int id, int jumlah, DateTime tanggal) {
+    return transaction(() async {
+      if (jumlah < 1) return 'Isi nominal lebih dari 0';
+      final h = await (select(
+        hutang,
+      )..where((x) => x.id.equals(id))).getSingle();
+      if (jumlah > h.jumlah - await _totalBayar(id)) {
+        return 'Nominal melebihi sisa';
+      }
+      await into(bayarHutang).insert(
+        BayarHutangCompanion.insert(
+          hutangId: id,
+          tanggal: tanggal,
+          jumlah: jumlah,
+        ),
+      );
+      return null;
+    });
+  }
+
+  Future<void> hapusBayarHutang(int id) async {
+    await (delete(bayarHutang)..where((b) => b.id.equals(id))).go();
   }
 }
 

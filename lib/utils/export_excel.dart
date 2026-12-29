@@ -47,12 +47,12 @@ void _isi(Sheet sheet, int kolom, int baris, CellValue? nilai, CellStyle gaya) {
   sel.cellStyle = gaya;
 }
 
-/// Pilihan isi laporan Excel
+/// Pilihan isi laporan spreadsheet
 enum IsiExport {
   rincianSaja, // daftar transaksi saja
   denganRangkuman, // + rangkuman pembelian per barang
-  perKategoriSaja, // hanya rincian per kategori (per bulan)
-  semua, // transaksi + rangkuman barang + rincian per kategori
+  perKategoriSaja, // rincian per kategori (per bulan) + hutang piutang
+  semua, // transaksi + rangkuman barang + per kategori + hutang piutang
 }
 
 /// Menggabungkan kolom A sampai [kolomAkhir] (bawaan F = 5) pada satu baris,
@@ -105,12 +105,13 @@ TransaksiItem _biayaAdminSebagaiPengeluaran(TransaksiItem t) {
 }
 
 /// Membuat file .xlsx dan mengembalikan lokasinya.
-/// Mengembalikan null kalau tidak ada transaksi pada filter yang dipilih.
+/// Mengembalikan null kalau tidak ada data pada filter yang dipilih.
 ///
 /// [dompetId] null = semua dompet. [dari] / [sampai] null = tanpa batas.
 Future<String?> buatFileExcel({
   required List<DompetItem> daftarDompet,
   required List<BarisTransaksi> semua,
+  List<CatatanHutang> hutang = const [],
   int? dompetId,
   DateTime? dari,
   DateTime? sampai,
@@ -159,7 +160,19 @@ Future<String?> buatFileExcel({
     dipakai.add(b);
   }
 
-  if (dipakai.isEmpty) return null;
+  final tampilKategori =
+      isi == IsiExport.perKategoriSaja || isi == IsiExport.semua;
+
+  // Catatan hutang pada periode ini, dari yang paling lama
+  final hutangDipakai = !tampilKategori
+      ? <CatatanHutang>[]
+      : hutang.reversed.where((c) {
+          final tgl = hari(c.hutang.tanggal);
+          return (tglDari == null || !tgl.isBefore(tglDari)) &&
+              (tglSampai == null || !tgl.isAfter(tglSampai));
+        }).toList();
+
+  if (dipakai.isEmpty && hutangDipakai.isEmpty) return null;
 
   // ---------------- Siapkan workbook ----------------
   final excel = Excel.createExcel();
@@ -178,11 +191,11 @@ Future<String?> buatFileExcel({
   // Kolom "Transfer" hanya muncul kalau memang ada transfer pada laporan ini
   final adaTransfer = dipakai.any((b) => b.transaksi.tipe == 'transfer');
 
-  final tampilTransaksi = isi != IsiExport.perKategoriSaja;
+  // Tanpa transaksi (laporan hanya berisi hutang), tabel transaksi dilewati
+  final tampilTransaksi =
+      isi != IsiExport.perKategoriSaja && dipakai.isNotEmpty;
   final tampilRangkuman =
       isi == IsiExport.denganRangkuman || isi == IsiExport.semua;
-  final tampilKategori =
-      isi == IsiExport.perKategoriSaja || isi == IsiExport.semua;
 
   // Judul (3 baris)
   _gabung(sheet, 0, 'CATATAN KEUANGAN',
@@ -535,6 +548,92 @@ Future<String?> buatFileExcel({
     }
   }
 
+  // ================= 4. CATATAN HUTANG PIUTANG =================
+  // Tidak memengaruhi saldo dan tidak mengikuti pilihan dompet.
+  if (tampilKategori) {
+    if (baris > 3) baris++; // satu baris kosong dari blok di atasnya
+    const kolomHutang = [
+      'Tanggal',
+      'Nama',
+      'Jenis',
+      'Nominal',
+      'Terbayar',
+      'Sisa',
+      'Jatuh Tempo',
+      'Status',
+      'Keterangan',
+    ];
+    _gabung(sheet, baris, 'CATATAN HUTANG PIUTANG',
+        _gaya(tebal: true, ukuran: 13, garis: false));
+    baris++;
+
+    if (hutangDipakai.isEmpty) {
+      _gabung(sheet, baris, 'Tidak ada catatan hutang piutang pada periode ini.',
+          _gaya(garis: false));
+      baris++;
+    } else {
+      final kini = DateTime.now();
+      _gabung(
+        sheet,
+        baris,
+        'Terbayar dan sisa dihitung sampai ${fTanggal.format(kini)}.',
+        _gaya(ukuran: 10, garis: false),
+      );
+      baris++;
+      for (var i = 0; i < kolomHutang.length; i++) {
+        _isi(sheet, i, baris, TextCellValue(kolomHutang[i]), gayaHeader);
+      }
+      sheet.setRowHeight(baris, 32);
+      baris++;
+
+      // Hutang dulu, lalu piutang; masing-masing dengan totalnya sendiri
+      // karena arah uangnya berlawanan.
+      for (final piutang in [false, true]) {
+        final kelompok =
+            hutangDipakai.where((c) => c.piutang == piutang).toList();
+        if (kelompok.isEmpty) continue;
+        final jenis = piutang ? 'Piutang saya' : 'Hutang saya';
+
+        final awalExcel = baris + 1;
+        for (final c in kelompok) {
+          final h = c.hutang;
+          final tempo = h.jatuhTempo;
+          final status = c.lunas
+              ? 'Lunas'
+              : c.lewatTempo(kini)
+                  ? 'Lewat jatuh tempo'
+                  : 'Belum lunas';
+          _isi(sheet, 0, baris, DateCellValue.fromDateTime(h.tanggal), gTanggal);
+          _isi(sheet, 1, baris, TextCellValue(h.nama), gTeks);
+          _isi(sheet, 2, baris, TextCellValue(jenis), gJumlah);
+          _isi(sheet, 3, baris, IntCellValue(h.jumlah), gRp);
+          _isi(sheet, 4, baris, IntCellValue(c.terbayar), gRp);
+          _isi(sheet, 5, baris, IntCellValue(c.sisa), gRp);
+          _isi(sheet, 6, baris,
+              tempo == null ? null : DateCellValue.fromDateTime(tempo),
+              gTanggal);
+          _isi(sheet, 7, baris, TextCellValue(status), gJumlah);
+          _isi(sheet, 8, baris,
+              h.keterangan.isEmpty ? null : TextCellValue(h.keterangan), gTeks);
+          baris++;
+        }
+        final akhirExcel = baris;
+
+        for (var i = 0; i < kolomHutang.length; i++) {
+          _isi(sheet, i, baris, null, gTotalTeks);
+        }
+        _isi(sheet, 1, baris, TextCellValue('TOTAL ${jenis.toUpperCase()}'),
+            gTotalTeks);
+        for (final (i, huruf) in const [(3, 'D'), (4, 'E'), (5, 'F')]) {
+          _isi(sheet, i, baris,
+              FormulaCellValue('SUM($huruf$awalExcel:$huruf$akhirExcel)'),
+              gTotalRp);
+        }
+        baris++;
+      }
+    }
+  }
+
   // ---------------- Lebar kolom ----------------
   sheet.setColumnWidth(0, 14);
   sheet.setColumnWidth(1, 40);
@@ -543,6 +642,8 @@ Future<String?> buatFileExcel({
   sheet.setColumnWidth(4, 20);
   sheet.setColumnWidth(5, 20);
   sheet.setColumnWidth(6, 20);
+  sheet.setColumnWidth(7, 20);
+  sheet.setColumnWidth(8, 36);
 
   // ---------------- Simpan ke file sementara ----------------
   final bytes = excel.save();

@@ -32,9 +32,9 @@ const Map<IsiExport, String> _ketIsi = {
   IsiExport.denganRangkuman:
       'Daftar transaksi, lalu rangkuman pembelian per barang di bawahnya.',
   IsiExport.perKategoriSaja:
-      'Hanya rincian pengeluaran per kategori, dipecah per bulan, tanpa daftar transaksi utama.',
+      'Rincian pengeluaran per kategori per bulan, lalu catatan hutang piutang, tanpa daftar transaksi utama.',
   IsiExport.semua:
-      'Daftar transaksi, rangkuman per barang, lalu rincian pengeluaran per kategori per bulan.',
+      'Daftar transaksi, rangkuman per barang, rincian pengeluaran per kategori per bulan, lalu catatan hutang piutang.',
 };
 
 class _LembarExport extends StatefulWidget {
@@ -113,11 +113,13 @@ class _LembarExportState extends State<_LembarExport> {
     });
     try {
       final semua = await database.pantauTransaksi().first;
+      final hutang = await database.pantauHutang().first;
       final (dari, sampai) = _hitungRentang();
 
       final path = await buatFileExcel(
         daftarDompet: _dompet,
         semua: semua,
+        hutang: hutang,
         dompetId: _dompetId,
         dari: dari,
         sampai: sampai,
@@ -125,7 +127,7 @@ class _LembarExportState extends State<_LembarExport> {
       );
 
       if (path == null) {
-        setState(() => _galat = 'Tidak ada transaksi pada pilihan ini.');
+        setState(() => _galat = 'Tidak ada data pada pilihan ini.');
         return;
       }
 
@@ -174,7 +176,7 @@ class _LembarExportState extends State<_LembarExport> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Export ke Excel',
+              'Ekspor spreadsheet',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -280,15 +282,15 @@ class _LembarExportState extends State<_LembarExport> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.file_download_rounded),
-              label: Text(_proses ? 'Membuat file...' : 'Export & bagikan'),
+              label: Text(_proses ? 'Membuat file...' : 'Ekspor & bagikan'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Setelah file dibuat, pilih tujuan: Google Drive, WhatsApp, '
-              'Files (simpan di HP), atau aplikasi Excel.',
+              'Setelah file dibuat, pilih tujuan: Google Sheets atau Drive, '
+              'WhatsApp, atau Files (simpan di HP).',
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
             ),
           ],

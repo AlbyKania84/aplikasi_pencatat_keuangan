@@ -4,23 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Icon;
 
 import 'anggaran.dart';
-import 'backup_restore.dart';
 import 'daftar_transaksi.dart';
 import 'form_transaksi.dart';
 import 'grafik_bulanan.dart';
-import 'kelola_kategori.dart';
-import 'pengaturan_tema.dart';
-import 'selamat_datang.dart';
-import 'tentang_aplikasi.dart';
+import 'hutang.dart';
 import '../utils/ikon.dart';
 import '../widgets/animasi.dart';
 
 /// Kerangka utama aplikasi (gaya Opsi B): isi halaman di atas, menu bar
 /// kapsul mengambang di bawah dengan tombol Catat di tengah.
 ///
-///  [Beranda] [Anggaran]  [ + ]  [Grafik] [Menu ...]
+///  [Beranda] [Anggaran]  [ + ]  [Grafik] [Hutang]
 ///
-/// Beranda, Anggaran, dan Grafik bisa digeser kiri/kanan. Isi tiap halaman
+/// Semua halaman bisa digeser kiri/kanan. Isi tiap halaman
 /// tetap tersimpan (posisi gulir tidak hilang).
 class KerangkaUtama extends StatefulWidget {
   const KerangkaUtama({super.key});
@@ -30,7 +26,7 @@ class KerangkaUtama extends StatefulWidget {
 }
 
 class _KerangkaUtamaState extends State<KerangkaUtama> {
-  // 0 = Beranda, 1 = Anggaran, 2 = Grafik
+  // 0 = Beranda, 1 = Anggaran, 2 = Grafik, 3 = Hutang
   int _tab = 0;
 
   // Halaman bisa digeser kiri/kanan; tombol di menu bawah juga memakai ini
@@ -51,6 +47,7 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
     DaftarTransaksi(),
     HalamanAnggaran(),
     GrafikBulanan(),
+    HalamanHutang(),
   ];
 
   Future<void> _pilihTab(int i) async {
@@ -90,75 +87,6 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
     );
   }
 
-  /// Menu "..." : kapsul-kapsul terpisah yang meluncur masuk dari kanan
-  /// satu per satu (yang paling dekat tombol Menu duluan), di atas latar
-  /// yang meredup. Ketuk di luar kapsul atau tombol kembali untuk menutup.
-  void _bukaMenu() {
-    HapticFeedback.selectionClick();
-    final gelap = Theme.of(context).brightness == Brightness.dark;
-    showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Tutup menu',
-      barrierColor: Colors.black.withValues(alpha: gelap ? 0.6 : 0.32),
-      transitionDuration: const Duration(milliseconds: 480),
-      pageBuilder: (ctx, animasi, _) {
-        void buka(Widget halaman) {
-          Navigator.pop(ctx);
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => halaman),
-          );
-        }
-
-        void jalankan(VoidCallback aksi) {
-          Navigator.pop(ctx);
-          aksi();
-        }
-
-        return _MenuKapsul(
-          animasi: animasi,
-          onTutup: () => Navigator.pop(ctx),
-          item: [
-            _ItemKapsul(
-              ikon: Icons.palette_rounded,
-              label: 'Tampilan & tema',
-              onTap: () => buka(const PengaturanTema()),
-            ),
-            _ItemKapsul(
-              ikon: Icons.category_rounded,
-              label: 'Kelola kategori',
-              onTap: () => buka(const KelolaKategori()),
-            ),
-            _ItemKapsul(
-              ikon: Icons.backup_rounded,
-              label: 'Cadangkan & pulihkan',
-              onTap: () => buka(const BackupRestore()),
-            ),
-            _ItemKapsul(
-              ikon: Icons.menu_book_rounded,
-              label: 'Petunjuk penggunaan',
-              onTap: () => jalankan(() => tampilkanPetunjuk(context)),
-            ),
-            _ItemKapsul(
-              ikon: Icons.favorite_rounded,
-              label: 'Dukung / donasi',
-              jedaAtas: true,
-              onTap: () => jalankan(() => tampilkanDukungan(context)),
-            ),
-            _ItemKapsul(
-              ikon: Icons.info_rounded,
-              label: 'Tentang aplikasi',
-              onTap: () => buka(const TentangAplikasi()),
-            ),
-          ],
-        );
-      },
-      // Animasi diatur per kapsul di _MenuKapsul
-      transitionBuilder: (_, _, _, child) => child,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -187,7 +115,6 @@ class _KerangkaUtamaState extends State<KerangkaUtama> {
           halaman: _halamanC,
           onPilih: _pilihTab,
           onCatat: _catat,
-          onMenu: _bukaMenu,
         ),
       ),
     );
@@ -252,22 +179,24 @@ class _NavBawah extends StatelessWidget {
     required this.halaman,
     required this.onPilih,
     required this.onCatat,
-    required this.onMenu,
   });
 
   final int tab;
   final PageController halaman;
   final ValueChanged<int> onPilih;
   final VoidCallback onCatat;
-  final VoidCallback onMenu;
 
   static const double tinggi = 68;
   static const double jarakBawah = 12;
 
   /// Posisi halaman (boleh pecahan saat sedang digeser) -> posisi slot.
-  /// Halaman 0, 1, 2 ada di slot 0, 1, 3 (slot 2 = tombol Catat), jadi
+  /// Halaman 0, 1, 2, 3 ada di slot 0, 1, 3, 4 (slot 2 = tombol Catat), jadi
   /// dari halaman 1 ke 2 pil melompati tombol Catat.
-  double _slotDari(double p) => p <= 1 ? p : 1 + (p - 1) * 2;
+  double _slotDari(double p) => p <= 1
+      ? p
+      : p <= 2
+      ? 1 + (p - 1) * 2
+      : p + 1;
 
   @override
   Widget build(BuildContext context) {
@@ -357,11 +286,11 @@ class _NavBawah extends StatelessWidget {
                             onTap: () => onPilih(2),
                           ),
                           _ItemNav(
-                            label: 'Menu',
-                            ikon: Icons.more_horiz_rounded,
-                            ikonAktif: Icons.more_horiz_rounded,
-                            aktif: false,
-                            onTap: onMenu,
+                            label: 'Hutang',
+                            ikon: Icons.handshake_outlined,
+                            ikonAktif: Icons.handshake_rounded,
+                            aktif: tab == 3,
+                            onTap: () => onPilih(3),
                           ),
                         ],
                       ),
@@ -484,198 +413,3 @@ class _ItemNav extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------
-// MENU KAPSUL
-// ------------------------------------------------------------
-
-class _ItemKapsul {
-  const _ItemKapsul({
-    required this.ikon,
-    required this.label,
-    required this.onTap,
-    this.jedaAtas = false,
-  });
-
-  final IconData ikon;
-  final String label;
-  final VoidCallback onTap;
-
-  /// Beri jarak lebih lebar di atas kapsul ini (pemisah kelompok).
-  final bool jedaAtas;
-}
-
-/// Tumpukan kapsul menu di pojok kanan bawah, tepat di atas menu bar.
-/// Tiap kapsul meluncur dari luar layar sebelah kanan sambil memudar masuk,
-/// bergantian dari bawah ke atas. Saat ditutup, gerakannya dibalik.
-class _MenuKapsul extends StatelessWidget {
-  const _MenuKapsul({
-    required this.animasi,
-    required this.item,
-    required this.onTutup,
-  });
-
-  final Animation<double> animasi;
-  final List<_ItemKapsul> item;
-  final VoidCallback onTutup;
-
-  @override
-  Widget build(BuildContext context) {
-    final bawah = MediaQuery.paddingOf(context).bottom;
-    final kurangi = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final n = item.length + 1; // + tombol tutup
-
-    // Urutan animasi: 0 = paling bawah (paling dekat tombol Menu).
-    Widget animasikan(Widget anak, int urutan) {
-      if (kurangi) return FadeTransition(opacity: animasi, child: anak);
-      const geser = 0.07; // jeda antar kapsul (bagian dari total durasi)
-      final mulai = (urutan * geser).clamp(0.0, 1.0);
-      final selesai = (mulai + 1 - (n - 1) * geser).clamp(mulai + 0.05, 1.0);
-      final kurva = CurvedAnimation(
-        parent: animasi,
-        curve: Interval(mulai, selesai, curve: Curves.easeOutCubic),
-        reverseCurve: Interval(mulai, selesai, curve: Curves.easeInCubic),
-      );
-      return FadeTransition(
-        opacity: kurva,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(1.3, 0),
-            end: Offset.zero,
-          ).animate(kurva),
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.92, end: 1).animate(kurva),
-            alignment: Alignment.centerRight,
-            child: anak,
-          ),
-        ),
-      );
-    }
-
-    final anak = <Widget>[];
-    for (var i = 0; i < item.length; i++) {
-      final it = item[i];
-      if (i > 0) anak.add(SizedBox(height: it.jedaAtas ? 18 : 10));
-      anak.add(animasikan(_Kapsul(item: it), n - 1 - i));
-    }
-    anak.add(const SizedBox(height: 14));
-    anak.add(animasikan(_TombolTutup(onTap: onTutup), 0));
-
-    return Align(
-      alignment: Alignment.bottomRight,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          24,
-          24,
-          16,
-          _NavBawah.jarakBawah + bawah + 6,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: anak,
-        ),
-      ),
-    );
-  }
-}
-
-/// Satu kapsul menu: ikon dalam lingkaran kecil + nama menu.
-class _Kapsul extends StatelessWidget {
-  const _Kapsul({required this.item});
-  final _ItemKapsul item;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final gelap = Theme.of(context).brightness == Brightness.dark;
-    final latar = gelap ? const Color(0xFF141414) : cs.surfaceContainerHigh;
-    final garis = gelap ? const Color(0xFF2A2A2A) : cs.outlineVariant;
-
-    return Tekan(
-      skala: 0.94,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: gelap ? 0.5 : 0.12),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Material(
-          color: latar,
-          shape: StadiumBorder(side: BorderSide(color: garis)),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              item.onTap();
-            },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: cs.primary.withValues(alpha: 0.14),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(item.ikon, size: 20, color: cs.primary),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontFamily: _hurufMenu(context),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: cs.onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Tombol bulat "X" di paling bawah, sejajar kanan dengan kapsul.
-class _TombolTutup extends StatelessWidget {
-  const _TombolTutup({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Tekan(
-      skala: 0.88,
-      child: Material(
-        color: cs.primary,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 52,
-            height: 52,
-            child: Tooltip(
-              message: 'Tutup menu',
-              child: Icon(Icons.close_rounded, size: 26, color: cs.onPrimary),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-String? _hurufMenu(BuildContext context) =>
-    Theme.of(context).textTheme.bodyMedium?.fontFamily;

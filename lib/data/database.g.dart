@@ -2029,6 +2029,750 @@ class AnggaranCompanion extends UpdateCompanion<AnggaranItem> {
   }
 }
 
+class $HutangTable extends Hutang with TableInfo<$HutangTable, HutangItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HutangTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _jenisMeta = const VerificationMeta('jenis');
+  @override
+  late final GeneratedColumn<String> jenis = GeneratedColumn<String>(
+    'jenis',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _namaMeta = const VerificationMeta('nama');
+  @override
+  late final GeneratedColumn<String> nama = GeneratedColumn<String>(
+    'nama',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jumlahMeta = const VerificationMeta('jumlah');
+  @override
+  late final GeneratedColumn<int> jumlah = GeneratedColumn<int>(
+    'jumlah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tanggalMeta = const VerificationMeta(
+    'tanggal',
+  );
+  @override
+  late final GeneratedColumn<DateTime> tanggal = GeneratedColumn<DateTime>(
+    'tanggal',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jatuhTempoMeta = const VerificationMeta(
+    'jatuhTempo',
+  );
+  @override
+  late final GeneratedColumn<DateTime> jatuhTempo = GeneratedColumn<DateTime>(
+    'jatuh_tempo',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _keteranganMeta = const VerificationMeta(
+    'keterangan',
+  );
+  @override
+  late final GeneratedColumn<String> keterangan = GeneratedColumn<String>(
+    'keterangan',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    jenis,
+    nama,
+    jumlah,
+    tanggal,
+    jatuhTempo,
+    keterangan,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'hutang';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HutangItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('jenis')) {
+      context.handle(
+        _jenisMeta,
+        jenis.isAcceptableOrUnknown(data['jenis']!, _jenisMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jenisMeta);
+    }
+    if (data.containsKey('nama')) {
+      context.handle(
+        _namaMeta,
+        nama.isAcceptableOrUnknown(data['nama']!, _namaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_namaMeta);
+    }
+    if (data.containsKey('jumlah')) {
+      context.handle(
+        _jumlahMeta,
+        jumlah.isAcceptableOrUnknown(data['jumlah']!, _jumlahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jumlahMeta);
+    }
+    if (data.containsKey('tanggal')) {
+      context.handle(
+        _tanggalMeta,
+        tanggal.isAcceptableOrUnknown(data['tanggal']!, _tanggalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tanggalMeta);
+    }
+    if (data.containsKey('jatuh_tempo')) {
+      context.handle(
+        _jatuhTempoMeta,
+        jatuhTempo.isAcceptableOrUnknown(data['jatuh_tempo']!, _jatuhTempoMeta),
+      );
+    }
+    if (data.containsKey('keterangan')) {
+      context.handle(
+        _keteranganMeta,
+        keterangan.isAcceptableOrUnknown(data['keterangan']!, _keteranganMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HutangItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HutangItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      jenis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jenis'],
+      )!,
+      nama: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nama'],
+      )!,
+      jumlah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}jumlah'],
+      )!,
+      tanggal: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}tanggal'],
+      )!,
+      jatuhTempo: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}jatuh_tempo'],
+      ),
+      keterangan: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}keterangan'],
+      )!,
+    );
+  }
+
+  @override
+  $HutangTable createAlias(String alias) {
+    return $HutangTable(attachedDatabase, alias);
+  }
+}
+
+class HutangItem extends DataClass implements Insertable<HutangItem> {
+  final int id;
+  final String jenis;
+  final String nama;
+  final int jumlah;
+  final DateTime tanggal;
+  final DateTime? jatuhTempo;
+  final String keterangan;
+  const HutangItem({
+    required this.id,
+    required this.jenis,
+    required this.nama,
+    required this.jumlah,
+    required this.tanggal,
+    this.jatuhTempo,
+    required this.keterangan,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['jenis'] = Variable<String>(jenis);
+    map['nama'] = Variable<String>(nama);
+    map['jumlah'] = Variable<int>(jumlah);
+    map['tanggal'] = Variable<DateTime>(tanggal);
+    if (!nullToAbsent || jatuhTempo != null) {
+      map['jatuh_tempo'] = Variable<DateTime>(jatuhTempo);
+    }
+    map['keterangan'] = Variable<String>(keterangan);
+    return map;
+  }
+
+  HutangCompanion toCompanion(bool nullToAbsent) {
+    return HutangCompanion(
+      id: Value(id),
+      jenis: Value(jenis),
+      nama: Value(nama),
+      jumlah: Value(jumlah),
+      tanggal: Value(tanggal),
+      jatuhTempo: jatuhTempo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(jatuhTempo),
+      keterangan: Value(keterangan),
+    );
+  }
+
+  factory HutangItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HutangItem(
+      id: serializer.fromJson<int>(json['id']),
+      jenis: serializer.fromJson<String>(json['jenis']),
+      nama: serializer.fromJson<String>(json['nama']),
+      jumlah: serializer.fromJson<int>(json['jumlah']),
+      tanggal: serializer.fromJson<DateTime>(json['tanggal']),
+      jatuhTempo: serializer.fromJson<DateTime?>(json['jatuhTempo']),
+      keterangan: serializer.fromJson<String>(json['keterangan']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'jenis': serializer.toJson<String>(jenis),
+      'nama': serializer.toJson<String>(nama),
+      'jumlah': serializer.toJson<int>(jumlah),
+      'tanggal': serializer.toJson<DateTime>(tanggal),
+      'jatuhTempo': serializer.toJson<DateTime?>(jatuhTempo),
+      'keterangan': serializer.toJson<String>(keterangan),
+    };
+  }
+
+  HutangItem copyWith({
+    int? id,
+    String? jenis,
+    String? nama,
+    int? jumlah,
+    DateTime? tanggal,
+    Value<DateTime?> jatuhTempo = const Value.absent(),
+    String? keterangan,
+  }) => HutangItem(
+    id: id ?? this.id,
+    jenis: jenis ?? this.jenis,
+    nama: nama ?? this.nama,
+    jumlah: jumlah ?? this.jumlah,
+    tanggal: tanggal ?? this.tanggal,
+    jatuhTempo: jatuhTempo.present ? jatuhTempo.value : this.jatuhTempo,
+    keterangan: keterangan ?? this.keterangan,
+  );
+  HutangItem copyWithCompanion(HutangCompanion data) {
+    return HutangItem(
+      id: data.id.present ? data.id.value : this.id,
+      jenis: data.jenis.present ? data.jenis.value : this.jenis,
+      nama: data.nama.present ? data.nama.value : this.nama,
+      jumlah: data.jumlah.present ? data.jumlah.value : this.jumlah,
+      tanggal: data.tanggal.present ? data.tanggal.value : this.tanggal,
+      jatuhTempo: data.jatuhTempo.present
+          ? data.jatuhTempo.value
+          : this.jatuhTempo,
+      keterangan: data.keterangan.present
+          ? data.keterangan.value
+          : this.keterangan,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HutangItem(')
+          ..write('id: $id, ')
+          ..write('jenis: $jenis, ')
+          ..write('nama: $nama, ')
+          ..write('jumlah: $jumlah, ')
+          ..write('tanggal: $tanggal, ')
+          ..write('jatuhTempo: $jatuhTempo, ')
+          ..write('keterangan: $keterangan')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, jenis, nama, jumlah, tanggal, jatuhTempo, keterangan);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HutangItem &&
+          other.id == this.id &&
+          other.jenis == this.jenis &&
+          other.nama == this.nama &&
+          other.jumlah == this.jumlah &&
+          other.tanggal == this.tanggal &&
+          other.jatuhTempo == this.jatuhTempo &&
+          other.keterangan == this.keterangan);
+}
+
+class HutangCompanion extends UpdateCompanion<HutangItem> {
+  final Value<int> id;
+  final Value<String> jenis;
+  final Value<String> nama;
+  final Value<int> jumlah;
+  final Value<DateTime> tanggal;
+  final Value<DateTime?> jatuhTempo;
+  final Value<String> keterangan;
+  const HutangCompanion({
+    this.id = const Value.absent(),
+    this.jenis = const Value.absent(),
+    this.nama = const Value.absent(),
+    this.jumlah = const Value.absent(),
+    this.tanggal = const Value.absent(),
+    this.jatuhTempo = const Value.absent(),
+    this.keterangan = const Value.absent(),
+  });
+  HutangCompanion.insert({
+    this.id = const Value.absent(),
+    required String jenis,
+    required String nama,
+    required int jumlah,
+    required DateTime tanggal,
+    this.jatuhTempo = const Value.absent(),
+    this.keterangan = const Value.absent(),
+  }) : jenis = Value(jenis),
+       nama = Value(nama),
+       jumlah = Value(jumlah),
+       tanggal = Value(tanggal);
+  static Insertable<HutangItem> custom({
+    Expression<int>? id,
+    Expression<String>? jenis,
+    Expression<String>? nama,
+    Expression<int>? jumlah,
+    Expression<DateTime>? tanggal,
+    Expression<DateTime>? jatuhTempo,
+    Expression<String>? keterangan,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (jenis != null) 'jenis': jenis,
+      if (nama != null) 'nama': nama,
+      if (jumlah != null) 'jumlah': jumlah,
+      if (tanggal != null) 'tanggal': tanggal,
+      if (jatuhTempo != null) 'jatuh_tempo': jatuhTempo,
+      if (keterangan != null) 'keterangan': keterangan,
+    });
+  }
+
+  HutangCompanion copyWith({
+    Value<int>? id,
+    Value<String>? jenis,
+    Value<String>? nama,
+    Value<int>? jumlah,
+    Value<DateTime>? tanggal,
+    Value<DateTime?>? jatuhTempo,
+    Value<String>? keterangan,
+  }) {
+    return HutangCompanion(
+      id: id ?? this.id,
+      jenis: jenis ?? this.jenis,
+      nama: nama ?? this.nama,
+      jumlah: jumlah ?? this.jumlah,
+      tanggal: tanggal ?? this.tanggal,
+      jatuhTempo: jatuhTempo ?? this.jatuhTempo,
+      keterangan: keterangan ?? this.keterangan,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (jenis.present) {
+      map['jenis'] = Variable<String>(jenis.value);
+    }
+    if (nama.present) {
+      map['nama'] = Variable<String>(nama.value);
+    }
+    if (jumlah.present) {
+      map['jumlah'] = Variable<int>(jumlah.value);
+    }
+    if (tanggal.present) {
+      map['tanggal'] = Variable<DateTime>(tanggal.value);
+    }
+    if (jatuhTempo.present) {
+      map['jatuh_tempo'] = Variable<DateTime>(jatuhTempo.value);
+    }
+    if (keterangan.present) {
+      map['keterangan'] = Variable<String>(keterangan.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HutangCompanion(')
+          ..write('id: $id, ')
+          ..write('jenis: $jenis, ')
+          ..write('nama: $nama, ')
+          ..write('jumlah: $jumlah, ')
+          ..write('tanggal: $tanggal, ')
+          ..write('jatuhTempo: $jatuhTempo, ')
+          ..write('keterangan: $keterangan')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BayarHutangTable extends BayarHutang
+    with TableInfo<$BayarHutangTable, BayarHutangItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BayarHutangTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _hutangIdMeta = const VerificationMeta(
+    'hutangId',
+  );
+  @override
+  late final GeneratedColumn<int> hutangId = GeneratedColumn<int>(
+    'hutang_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES hutang (id)',
+    ),
+  );
+  static const VerificationMeta _tanggalMeta = const VerificationMeta(
+    'tanggal',
+  );
+  @override
+  late final GeneratedColumn<DateTime> tanggal = GeneratedColumn<DateTime>(
+    'tanggal',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jumlahMeta = const VerificationMeta('jumlah');
+  @override
+  late final GeneratedColumn<int> jumlah = GeneratedColumn<int>(
+    'jumlah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, hutangId, tanggal, jumlah];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bayar_hutang';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BayarHutangItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('hutang_id')) {
+      context.handle(
+        _hutangIdMeta,
+        hutangId.isAcceptableOrUnknown(data['hutang_id']!, _hutangIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hutangIdMeta);
+    }
+    if (data.containsKey('tanggal')) {
+      context.handle(
+        _tanggalMeta,
+        tanggal.isAcceptableOrUnknown(data['tanggal']!, _tanggalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tanggalMeta);
+    }
+    if (data.containsKey('jumlah')) {
+      context.handle(
+        _jumlahMeta,
+        jumlah.isAcceptableOrUnknown(data['jumlah']!, _jumlahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jumlahMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BayarHutangItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BayarHutangItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      hutangId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hutang_id'],
+      )!,
+      tanggal: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}tanggal'],
+      )!,
+      jumlah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}jumlah'],
+      )!,
+    );
+  }
+
+  @override
+  $BayarHutangTable createAlias(String alias) {
+    return $BayarHutangTable(attachedDatabase, alias);
+  }
+}
+
+class BayarHutangItem extends DataClass implements Insertable<BayarHutangItem> {
+  final int id;
+  final int hutangId;
+  final DateTime tanggal;
+  final int jumlah;
+  const BayarHutangItem({
+    required this.id,
+    required this.hutangId,
+    required this.tanggal,
+    required this.jumlah,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['hutang_id'] = Variable<int>(hutangId);
+    map['tanggal'] = Variable<DateTime>(tanggal);
+    map['jumlah'] = Variable<int>(jumlah);
+    return map;
+  }
+
+  BayarHutangCompanion toCompanion(bool nullToAbsent) {
+    return BayarHutangCompanion(
+      id: Value(id),
+      hutangId: Value(hutangId),
+      tanggal: Value(tanggal),
+      jumlah: Value(jumlah),
+    );
+  }
+
+  factory BayarHutangItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BayarHutangItem(
+      id: serializer.fromJson<int>(json['id']),
+      hutangId: serializer.fromJson<int>(json['hutangId']),
+      tanggal: serializer.fromJson<DateTime>(json['tanggal']),
+      jumlah: serializer.fromJson<int>(json['jumlah']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'hutangId': serializer.toJson<int>(hutangId),
+      'tanggal': serializer.toJson<DateTime>(tanggal),
+      'jumlah': serializer.toJson<int>(jumlah),
+    };
+  }
+
+  BayarHutangItem copyWith({
+    int? id,
+    int? hutangId,
+    DateTime? tanggal,
+    int? jumlah,
+  }) => BayarHutangItem(
+    id: id ?? this.id,
+    hutangId: hutangId ?? this.hutangId,
+    tanggal: tanggal ?? this.tanggal,
+    jumlah: jumlah ?? this.jumlah,
+  );
+  BayarHutangItem copyWithCompanion(BayarHutangCompanion data) {
+    return BayarHutangItem(
+      id: data.id.present ? data.id.value : this.id,
+      hutangId: data.hutangId.present ? data.hutangId.value : this.hutangId,
+      tanggal: data.tanggal.present ? data.tanggal.value : this.tanggal,
+      jumlah: data.jumlah.present ? data.jumlah.value : this.jumlah,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BayarHutangItem(')
+          ..write('id: $id, ')
+          ..write('hutangId: $hutangId, ')
+          ..write('tanggal: $tanggal, ')
+          ..write('jumlah: $jumlah')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, hutangId, tanggal, jumlah);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BayarHutangItem &&
+          other.id == this.id &&
+          other.hutangId == this.hutangId &&
+          other.tanggal == this.tanggal &&
+          other.jumlah == this.jumlah);
+}
+
+class BayarHutangCompanion extends UpdateCompanion<BayarHutangItem> {
+  final Value<int> id;
+  final Value<int> hutangId;
+  final Value<DateTime> tanggal;
+  final Value<int> jumlah;
+  const BayarHutangCompanion({
+    this.id = const Value.absent(),
+    this.hutangId = const Value.absent(),
+    this.tanggal = const Value.absent(),
+    this.jumlah = const Value.absent(),
+  });
+  BayarHutangCompanion.insert({
+    this.id = const Value.absent(),
+    required int hutangId,
+    required DateTime tanggal,
+    required int jumlah,
+  }) : hutangId = Value(hutangId),
+       tanggal = Value(tanggal),
+       jumlah = Value(jumlah);
+  static Insertable<BayarHutangItem> custom({
+    Expression<int>? id,
+    Expression<int>? hutangId,
+    Expression<DateTime>? tanggal,
+    Expression<int>? jumlah,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (hutangId != null) 'hutang_id': hutangId,
+      if (tanggal != null) 'tanggal': tanggal,
+      if (jumlah != null) 'jumlah': jumlah,
+    });
+  }
+
+  BayarHutangCompanion copyWith({
+    Value<int>? id,
+    Value<int>? hutangId,
+    Value<DateTime>? tanggal,
+    Value<int>? jumlah,
+  }) {
+    return BayarHutangCompanion(
+      id: id ?? this.id,
+      hutangId: hutangId ?? this.hutangId,
+      tanggal: tanggal ?? this.tanggal,
+      jumlah: jumlah ?? this.jumlah,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (hutangId.present) {
+      map['hutang_id'] = Variable<int>(hutangId.value);
+    }
+    if (tanggal.present) {
+      map['tanggal'] = Variable<DateTime>(tanggal.value);
+    }
+    if (jumlah.present) {
+      map['jumlah'] = Variable<int>(jumlah.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BayarHutangCompanion(')
+          ..write('id: $id, ')
+          ..write('hutangId: $hutangId, ')
+          ..write('tanggal: $tanggal, ')
+          ..write('jumlah: $jumlah')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2037,6 +2781,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TransaksiTable transaksi = $TransaksiTable(this);
   late final $FotoDompetTable fotoDompet = $FotoDompetTable(this);
   late final $AnggaranTable anggaran = $AnggaranTable(this);
+  late final $HutangTable hutang = $HutangTable(this);
+  late final $BayarHutangTable bayarHutang = $BayarHutangTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2047,6 +2793,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transaksi,
     fotoDompet,
     anggaran,
+    hutang,
+    bayarHutang,
   ];
 }
 
@@ -3729,6 +4477,631 @@ typedef $$AnggaranTableProcessedTableManager =
       AnggaranItem,
       PrefetchHooks Function({bool kategoriId})
     >;
+typedef $$HutangTableCreateCompanionBuilder = HutangCompanion Function({
+  Value<int> id,
+  required String jenis,
+  required String nama,
+  required int jumlah,
+  required DateTime tanggal,
+  Value<DateTime?> jatuhTempo,
+  Value<String> keterangan,
+});
+typedef $$HutangTableUpdateCompanionBuilder = HutangCompanion Function({
+  Value<int> id,
+  Value<String> jenis,
+  Value<String> nama,
+  Value<int> jumlah,
+  Value<DateTime> tanggal,
+  Value<DateTime?> jatuhTempo,
+  Value<String> keterangan,
+});
+
+final class $$HutangTableReferences
+    extends BaseReferences<_$AppDatabase, $HutangTable, HutangItem> {
+  $$HutangTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$BayarHutangTable, List<BayarHutangItem>>
+  _bayarHutangRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.bayarHutang,
+    aliasName: 'hutang__id__bayar_hutang__hutang_id',
+  );
+
+  $$BayarHutangTableProcessedTableManager get bayarHutangRefs {
+    final manager = $$BayarHutangTableTableManager(
+      $_db,
+      $_db.bayarHutang,
+    ).filter((f) => f.hutangId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_bayarHutangRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$HutangTableFilterComposer
+    extends Composer<_$AppDatabase, $HutangTable> {
+  $$HutangTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get jenis => $composableBuilder(
+    column: $table.jenis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nama => $composableBuilder(
+    column: $table.nama,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get jumlah => $composableBuilder(
+    column: $table.jumlah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get tanggal => $composableBuilder(
+    column: $table.tanggal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get jatuhTempo => $composableBuilder(
+    column: $table.jatuhTempo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get keterangan => $composableBuilder(
+    column: $table.keterangan,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> bayarHutangRefs(
+    Expression<bool> Function($$BayarHutangTableFilterComposer f) f,
+  ) {
+    final $$BayarHutangTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bayarHutang,
+      getReferencedColumn: (t) => t.hutangId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BayarHutangTableFilterComposer(
+            $db: $db,
+            $table: $db.bayarHutang,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$HutangTableOrderingComposer
+    extends Composer<_$AppDatabase, $HutangTable> {
+  $$HutangTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jenis => $composableBuilder(
+    column: $table.jenis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nama => $composableBuilder(
+    column: $table.nama,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get jumlah => $composableBuilder(
+    column: $table.jumlah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get tanggal => $composableBuilder(
+    column: $table.tanggal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get jatuhTempo => $composableBuilder(
+    column: $table.jatuhTempo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get keterangan => $composableBuilder(
+    column: $table.keterangan,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HutangTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HutangTable> {
+  $$HutangTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get jenis =>
+      $composableBuilder(column: $table.jenis, builder: (column) => column);
+
+  GeneratedColumn<String> get nama =>
+      $composableBuilder(column: $table.nama, builder: (column) => column);
+
+  GeneratedColumn<int> get jumlah =>
+      $composableBuilder(column: $table.jumlah, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get tanggal =>
+      $composableBuilder(column: $table.tanggal, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get jatuhTempo => $composableBuilder(
+    column: $table.jatuhTempo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get keterangan => $composableBuilder(
+    column: $table.keterangan,
+    builder: (column) => column,
+  );
+
+  Expression<T> bayarHutangRefs<T extends Object>(
+    Expression<T> Function($$BayarHutangTableAnnotationComposer a) f,
+  ) {
+    final $$BayarHutangTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bayarHutang,
+      getReferencedColumn: (t) => t.hutangId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BayarHutangTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bayarHutang,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$HutangTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HutangTable,
+          HutangItem,
+          $$HutangTableFilterComposer,
+          $$HutangTableOrderingComposer,
+          $$HutangTableAnnotationComposer,
+          $$HutangTableCreateCompanionBuilder,
+          $$HutangTableUpdateCompanionBuilder,
+          (HutangItem, $$HutangTableReferences),
+          HutangItem,
+          PrefetchHooks Function({bool bayarHutangRefs})
+        > {
+  $$HutangTableTableManager(_$AppDatabase db, $HutangTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HutangTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HutangTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HutangTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> jenis = const Value.absent(),
+                Value<String> nama = const Value.absent(),
+                Value<int> jumlah = const Value.absent(),
+                Value<DateTime> tanggal = const Value.absent(),
+                Value<DateTime?> jatuhTempo = const Value.absent(),
+                Value<String> keterangan = const Value.absent(),
+              }) => HutangCompanion(
+                id: id,
+                jenis: jenis,
+                nama: nama,
+                jumlah: jumlah,
+                tanggal: tanggal,
+                jatuhTempo: jatuhTempo,
+                keterangan: keterangan,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String jenis,
+                required String nama,
+                required int jumlah,
+                required DateTime tanggal,
+                Value<DateTime?> jatuhTempo = const Value.absent(),
+                Value<String> keterangan = const Value.absent(),
+              }) => HutangCompanion.insert(
+                id: id,
+                jenis: jenis,
+                nama: nama,
+                jumlah: jumlah,
+                tanggal: tanggal,
+                jatuhTempo: jatuhTempo,
+                keterangan: keterangan,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HutangTable, HutangItem>(table),
+                  $$HutangTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bayarHutangRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (bayarHutangRefs) db.bayarHutang],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (bayarHutangRefs)
+                    await $_getPrefetchedDataByColumns<
+                      HutangItem,
+                      $HutangTable,
+                      BayarHutangItem,
+                      $BayarHutangTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$HutangTableReferences
+                          ._bayarHutangRefsTable(db),
+                      managerFromTypedResult: (p0) => $$HutangTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).bayarHutangRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'hutang_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$HutangTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HutangTable,
+      HutangItem,
+      $$HutangTableFilterComposer,
+      $$HutangTableOrderingComposer,
+      $$HutangTableAnnotationComposer,
+      $$HutangTableCreateCompanionBuilder,
+      $$HutangTableUpdateCompanionBuilder,
+      (HutangItem, $$HutangTableReferences),
+      HutangItem,
+      PrefetchHooks Function({bool bayarHutangRefs})
+    >;
+typedef $$BayarHutangTableCreateCompanionBuilder =
+    BayarHutangCompanion Function({
+      Value<int> id,
+      required int hutangId,
+      required DateTime tanggal,
+      required int jumlah,
+    });
+typedef $$BayarHutangTableUpdateCompanionBuilder =
+    BayarHutangCompanion Function({
+      Value<int> id,
+      Value<int> hutangId,
+      Value<DateTime> tanggal,
+      Value<int> jumlah,
+    });
+
+final class $$BayarHutangTableReferences
+    extends BaseReferences<_$AppDatabase, $BayarHutangTable, BayarHutangItem> {
+  $$BayarHutangTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $HutangTable _hutangIdTable(_$AppDatabase db) =>
+      db.hutang.createAlias('bayar_hutang__hutang_id__hutang__id');
+
+  $$HutangTableProcessedTableManager get hutangId {
+    final $_column = $_itemColumn<int>('hutang_id')!;
+
+    final manager = $$HutangTableTableManager(
+      $_db,
+      $_db.hutang,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_hutangIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BayarHutangTableFilterComposer
+    extends Composer<_$AppDatabase, $BayarHutangTable> {
+  $$BayarHutangTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get tanggal => $composableBuilder(
+    column: $table.tanggal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get jumlah => $composableBuilder(
+    column: $table.jumlah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$HutangTableFilterComposer get hutangId {
+    final $$HutangTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.hutangId,
+      referencedTable: $db.hutang,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HutangTableFilterComposer(
+            $db: $db,
+            $table: $db.hutang,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BayarHutangTableOrderingComposer
+    extends Composer<_$AppDatabase, $BayarHutangTable> {
+  $$BayarHutangTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get tanggal => $composableBuilder(
+    column: $table.tanggal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get jumlah => $composableBuilder(
+    column: $table.jumlah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$HutangTableOrderingComposer get hutangId {
+    final $$HutangTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.hutangId,
+      referencedTable: $db.hutang,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HutangTableOrderingComposer(
+            $db: $db,
+            $table: $db.hutang,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BayarHutangTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BayarHutangTable> {
+  $$BayarHutangTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get tanggal =>
+      $composableBuilder(column: $table.tanggal, builder: (column) => column);
+
+  GeneratedColumn<int> get jumlah =>
+      $composableBuilder(column: $table.jumlah, builder: (column) => column);
+
+  $$HutangTableAnnotationComposer get hutangId {
+    final $$HutangTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.hutangId,
+      referencedTable: $db.hutang,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HutangTableAnnotationComposer(
+            $db: $db,
+            $table: $db.hutang,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BayarHutangTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BayarHutangTable,
+          BayarHutangItem,
+          $$BayarHutangTableFilterComposer,
+          $$BayarHutangTableOrderingComposer,
+          $$BayarHutangTableAnnotationComposer,
+          $$BayarHutangTableCreateCompanionBuilder,
+          $$BayarHutangTableUpdateCompanionBuilder,
+          (BayarHutangItem, $$BayarHutangTableReferences),
+          BayarHutangItem,
+          PrefetchHooks Function({bool hutangId})
+        > {
+  $$BayarHutangTableTableManager(_$AppDatabase db, $BayarHutangTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BayarHutangTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BayarHutangTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BayarHutangTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> hutangId = const Value.absent(),
+                Value<DateTime> tanggal = const Value.absent(),
+                Value<int> jumlah = const Value.absent(),
+              }) => BayarHutangCompanion(
+                id: id,
+                hutangId: hutangId,
+                tanggal: tanggal,
+                jumlah: jumlah,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int hutangId,
+                required DateTime tanggal,
+                required int jumlah,
+              }) => BayarHutangCompanion.insert(
+                id: id,
+                hutangId: hutangId,
+                tanggal: tanggal,
+                jumlah: jumlah,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BayarHutangTable, BayarHutangItem>(table),
+                  $$BayarHutangTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({hutangId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (hutangId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.hutangId,
+                        referencedTable: $$BayarHutangTableReferences
+                            ._hutangIdTable(db),
+                        referencedColumn: $$BayarHutangTableReferences
+                            ._hutangIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BayarHutangTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BayarHutangTable,
+      BayarHutangItem,
+      $$BayarHutangTableFilterComposer,
+      $$BayarHutangTableOrderingComposer,
+      $$BayarHutangTableAnnotationComposer,
+      $$BayarHutangTableCreateCompanionBuilder,
+      $$BayarHutangTableUpdateCompanionBuilder,
+      (BayarHutangItem, $$BayarHutangTableReferences),
+      BayarHutangItem,
+      PrefetchHooks Function({bool hutangId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3743,4 +5116,8 @@ class $AppDatabaseManager {
       $$FotoDompetTableTableManager(_db, _db.fotoDompet);
   $$AnggaranTableTableManager get anggaran =>
       $$AnggaranTableTableManager(_db, _db.anggaran);
+  $$HutangTableTableManager get hutang =>
+      $$HutangTableTableManager(_db, _db.hutang);
+  $$BayarHutangTableTableManager get bayarHutang =>
+      $$BayarHutangTableTableManager(_db, _db.bayarHutang);
 }

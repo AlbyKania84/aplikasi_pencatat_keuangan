@@ -11,9 +11,9 @@ import '../utils/profil.dart';
 import '../utils/tema.dart';
 import '../widgets/animasi.dart';
 import '../widgets/tumpukan_dompet.dart';
-import 'export_excel_sheet.dart';
 import 'form_dompet.dart';
 import 'form_transaksi.dart';
+import 'menu_utama.dart';
 
 /// Dompet yang sedang dipilih di Beranda (null = semua dompet).
 /// Dibaca oleh tombol Catat di menu bar bawah supaya form langsung memakai
@@ -21,7 +21,7 @@ import 'form_transaksi.dart';
 final ValueNotifier<int?> dompetAktif = ValueNotifier<int?>(null);
 
 /// Beranda gaya Opsi B (AMOLED Neon):
-///  logo & export  ->  sapaan & judul  ->  kartu dompet bertumpuk (geser)
+///  logo & menu  ->  sapaan & judul  ->  kartu dompet bertumpuk (geser)
 ///  ->  Masuk / Keluar  ->  grafik pengeluaran 7 hari  ->  daftar transaksi
 class DaftarTransaksi extends StatefulWidget {
   const DaftarTransaksi({super.key});
@@ -109,7 +109,7 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
                 : '$jumlah transaksi di kartu ini (termasuk transfer dari/ke '
                     'kartu ini) akan ikut terhapus permanen '
                     'dan tidak bisa dikembalikan. Kalau perlu arsipnya, '
-                    'export ke Excel dulu.',
+                    'ekspor ke spreadsheet dulu.',
           ),
           actions: [
             TextButton(
@@ -247,10 +247,10 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
 
     return CustomScrollView(
       slivers: [
-        // ------------ HEADER: LOGO + TOMBOL EXPORT ------------
+        // ------------ HEADER: LOGO + MENU TITIK TIGA ------------
         SliverAppBar(
           floating: true,
-          toolbarHeight: 100,
+          toolbarHeight: tinggiHeaderBeranda,
           titleSpacing: 20,
           backgroundColor: cs.surface,
           surfaceTintColor: Colors.transparent,
@@ -265,17 +265,18 @@ class _DaftarTransaksiState extends State<DaftarTransaksi> {
             Tekan(
               skala: 0.9,
               child: IconButton.outlined(
-                tooltip: 'Export ke Excel',
+                tooltip: 'Menu dan ekspor',
                 style: IconButton.styleFrom(
                   side: BorderSide(color: cs.outlineVariant),
-                  fixedSize: const Size(44, 44),
+                  fixedSize: const Size.square(ukuranTombolMenu),
                 ),
-                icon: const Icon(Icons.file_download_rounded, size: 20),
+                icon: const Icon(Icons.more_horiz_rounded, size: 22),
                 onPressed: () =>
-                    tampilkanExportExcel(context, dompetAwal: terpilih),
+                    bukaMenuUtama(context, dompetAwal: terpilih),
               ),
             ),
-            const SizedBox(width: 16),
+            // IconButton menambah 2 px di tiap sisi (area sentuh 48)
+            const SizedBox(width: jarakKananMenu - 2),
           ],
         ),
 

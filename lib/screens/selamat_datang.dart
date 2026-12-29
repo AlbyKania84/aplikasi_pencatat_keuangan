@@ -180,11 +180,13 @@ class _LayarSambutanState extends State<LayarSambutan> {
                       _Butir(Icons.credit_card_rounded,
                           'Di Beranda, geser kartu dompet ke samping untuk menyaring transaksi. Ketuk kartu untuk mengubahnya, tekan lama untuk menghapus.'),
                       _Butir(Icons.swap_horiz_rounded,
-                          'Geser layar ke kiri/kanan (di luar kartu) untuk pindah antara Beranda, Anggaran, dan Grafik.'),
+                          'Geser layar ke kiri/kanan (di luar kartu) untuk pindah antara Beranda, Anggaran, Grafik, dan Hutang.'),
                       _Butir(Icons.savings_rounded,
                           'Di tab Anggaran, tetapkan batas pengeluaran bulanan dan pantau sisanya.'),
                       _Butir(Icons.bar_chart_rounded,
                           'Di tab Grafik, lihat pemasukan dan pengeluaran tiap bulan.'),
+                      _Butir(Icons.handshake_rounded,
+                          'Di tab Hutang, catat uang yang Anda pinjam atau pinjamkan, lengkap dengan cicilannya.'),
                     ],
                   ),
                   const _HalamanInfo(
@@ -193,11 +195,11 @@ class _LayarSambutanState extends State<LayarSambutan> {
                     isi: 'Data tersimpan di HP Anda sendiri, tanpa akun dan tanpa internet.',
                     butir: [
                       _Butir(Icons.file_download_rounded,
-                          'Tombol Export Excel di Beranda membuat laporan .xlsx lengkap dengan rincian.'),
+                          'Menu titik tiga di kanan atas Beranda > Ekspor spreadsheet: laporan .xlsx untuk Google Sheets atau Excel, termasuk hutang piutang.'),
                       _Butir(Icons.backup_rounded,
-                          'Menu > Cadangkan & pulihkan: simpan file cadangan di luar HP secara rutin.'),
+                          'Menu titik tiga > Cadangkan & pulihkan: simpan file cadangan di luar HP secara rutin.'),
                       _Butir(Icons.menu_book_rounded,
-                          'Petunjuk ini bisa dibuka lagi kapan saja lewat Menu > Petunjuk penggunaan.'),
+                          'Petunjuk ini bisa dibuka lagi kapan saja lewat menu titik tiga > Petunjuk penggunaan.'),
                     ],
                   ),
                   _halamanTampilan(context),
@@ -295,7 +297,7 @@ class _LayarSambutanState extends State<LayarSambutan> {
             const SizedBox(height: 16),
             Text(
               'Catat pemasukan dan pengeluaran dengan rapi, '
-              'pantau anggaran, lalu export laporannya ke Excel kapan saja.',
+              'pantau anggaran, lalu ekspor laporannya ke spreadsheet kapan saja.',
               textAlign: TextAlign.center,
               style: tema.textTheme.bodyLarge?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
@@ -332,7 +334,7 @@ class _LayarSambutanState extends State<LayarSambutan> {
               const SizedBox(height: 10),
               Text(
                 'Perubahan langsung terlihat. Bisa diganti kapan saja di '
-                'Menu > Tampilan & tema.',
+                'menu titik tiga di Beranda > Tampilan & tema.',
                 textAlign: TextAlign.center,
                 style: tema.textTheme.bodyLarge?.copyWith(
                   color: cs.onSurfaceVariant,

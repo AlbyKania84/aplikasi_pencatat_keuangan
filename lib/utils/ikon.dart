@@ -431,6 +431,13 @@ const List<_Varian> _daftar = [
     m.IconData(0xf8a1, fontFamily: _ff, fontPackage: _fp),
   ),
   _Varian(
+    m.Icons.handshake_rounded,
+    m.Icons.handshake_outlined,
+    m.Icons.handshake_sharp,
+    m.IconData(0xf47b, fontFamily: _ff, fontPackage: _fp),
+    m.IconData(0xf47c, fontFamily: _ff, fontPackage: _fp),
+  ),
+  _Varian(
     m.Icons.hide_image_rounded,
     m.Icons.hide_image_outlined,
     m.Icons.hide_image_sharp,
